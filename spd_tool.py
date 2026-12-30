@@ -32,6 +32,10 @@ FORBIDDEN = ("w", "write_part", "write_parts", "write_parts_a", "write_parts_b",
 
 DEFAULT_FDL1_ADDR = "0x5500"
 DEFAULT_FDL2_ADDR = "0x9efffe00"
+# التنبيه ده بيتعرض في الواجهة: العنوان مش ثابت لكل المعالجات
+ADDR_NOTE = ("العنوانين دول القيم الشائعة لأغلب معالجات Unisoc — spd_dump بياخد العنوان "
+             "مع كل ملف لودر (fdl FILE addr)، ولو العنوان غلط اللودر مش بيشتغل. لو الأداة "
+             "رفضت اللودر، اتأكد من عنوان FDL1/FDL2 الصح لمعالج جهازك.")
 ADDR_RE = re.compile(r"^0x[0-9A-Fa-f]{1,16}$")
 PART_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 SIZE_RE = re.compile(r"^(0x[0-9A-Fa-f]{1,16}|\d{1,12})$")
@@ -99,6 +103,7 @@ def status() -> dict:
            "dir_exists": TOOLS_DIR.is_dir(), "binary": binary,
            "loaders": available, "fdl1": fdl1, "fdl2": fdl2,
            "defaults": {"fdl1_addr": DEFAULT_FDL1_ADDR, "fdl2_addr": DEFAULT_FDL2_ADDR},
+           "addr_note": ADDR_NOTE,
            "ready": False, "message": "", "steps": list(INSTALL_STEPS),
            "url": REPO_URL, "binary_url": BINARY_URL,
            "allowed": list(ALLOWED_READ), "refused": list(FORBIDDEN)}

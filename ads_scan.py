@@ -198,16 +198,25 @@ def installer_state(installer) -> str:
 
 
 def parse_third_party(text: str) -> dict:
-    """`pm list packages -3 -f` → {package: apk_path}."""
+    """`pm list packages -3 -f` → {package: apk_path}.
+
+    الصيغة: `package:<مسار الـapk>=<اسم الحزمة>`. المسار نفسه فيه «=» على
+    أندرويد ١١+ (`/data/app/~~<base64>==/<pkg>-<base64>==/base.apk`)، فالتقسيم
+    لازم يكون عند **آخر** «=» مش أول واحد — وإلا الاسم بيطلع فيه جزء من المسار
+    ومش بيطابق قايمة اللانشر ولا قايمة المصادر.
+    """
     out = {}
     for line in (text or "").splitlines():
         line = line.strip()
         if not line.startswith("package:"):
             continue
         body = line[len("package:"):]
-        path, _, package = body.partition("=")
+        path, sep, package = body.rpartition("=")
+        if not sep:
+            # سطر من غير مسار (مش متوقع من -f) — نقبله لو اسمه حزمة صالحة
+            path, package = "", body
         package = package.strip()
-        if package:
+        if valid_package(package):
             out[package] = path.strip()
     return out
 

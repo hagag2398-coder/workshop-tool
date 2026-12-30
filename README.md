@@ -6,7 +6,7 @@
 An Arabic-first desktop tool for phone repair technicians: read the device, diagnose,
 clean up, and log every step — **fully local, no network connection at all**.
 
-- الإصدار / Version: **0.35.4**
+- الإصدار / Version: **0.35.5**
 - الترخيص / License: **GNU GPL v3** (انظر `LICENSE`)
 - Copyright (C) 2026 Mohamed Hagag
 
@@ -19,7 +19,7 @@ clean up, and log every step — **fully local, no network connection at all**.
 | قراءة الجهاز | قراءة واحدة بـADB: الهوية، النظام، الحماية، البطارية، التخزين، الشبكة — كروت جاهزة للعرض |
 | كشف الشيب | MTK / Qualcomm / Exynos / Unisoc من خصائص الجهاز + مسار الريبير المناسب |
 | الإعلانات المشبوهة | تطبيقات المستخدم اللي بتظهر فوق التطبيقات أو بتقرا الإشعارات، مع تعطيل/إزالة بتأكيد صريح |
-| أوضاع الجهاز | داونلود (Odin) / ريكفري / بوتلودر / EDL / MTK BROM + قراءة وضع الآيفون ومعالج DFU بخطوات ومؤقت |
+| أوضاع الجهاز | داونلود (Odin) / ريكفري / بوتلودر / EDL + قراءة وضع الآيفون ومعالج DFU بخطوات ومؤقت |
 | الدرايفرات | تصنيف مجلد الدرايفرات، أجهزة ويندوز اللي عليها درايفر ناقص، وروابط الشركات الرسمية |
 | أدوات خارجية | MTKClient و edl و spd_dump (Spreadtrum/Unisoc) كأدوات منفصلة (قراءة بس): جدول بارتيشنات و dump كامل |
 | السجل والتقارير | سجل أجهزة، سجل أدلة لكل عملية، وتقرير/إيصال للعميل بدون IMEI وبدون أسعار قطع الغيار |
@@ -99,7 +99,7 @@ GNU General Public License v3.0 — النص الكامل في `LICENSE`.
 
 **English summary:** Arabic-first, offline Windows desktop tool for phone repair shops:
 one-shot ADB device read, chipset detection, adware detection with staged removal,
-boot-mode helpers (Odin download / recovery / bootloader / Qualcomm EDL / MTK BROM),
+boot-mode helpers (Odin download / recovery / bootloader / Qualcomm EDL),
 iPhone mode reading and a guided DFU wizard, driver-folder classification with official
 vendor links, and read-only wrappers around external tools (MTKClient, edl) that the user
 installs themselves. No flashing, no wiping, no FRP/IMEI work, no network, no telemetry.

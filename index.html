@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أداة الورشة الموحدة v0.35.4</title>
+<title>أداة الورشة الموحدة v0.35.5</title>
 <style>
 
 :root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--warn:#fbbf24;--ok:#34d399;--bad:#f87171;--line:#334155}
@@ -204,7 +204,7 @@ button{font:inherit}
 <body>
 <div class="shell">
   <div class="side">
-  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.35.4</span></div>
+  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.35.5</span></div>
   <div class="nav">
     <a data-sec="sec-home"><span class="dot"></span> قراءة الجهاز</a>
     <div class="sec">أقسام حسب النوع</div>
@@ -228,7 +228,7 @@ button{font:inherit}
     <section id="sec-home">
       <div class="topbar">
         <h1>قراءة الجهاز</h1>
-        <span class="pill" id="home-pill">الوضع: <b>—</b></span>
+        <span class="pill" id="home-pill">الاتصال: <b>—</b></span>
       </div>
       <div class="readbox">
         <h2>اقرأ كل بيانات الجهاز</h2>
@@ -432,6 +432,10 @@ button{font:inherit}
           <label>عنوان FDL1 <input type="text" id="spd-addr1" dir="ltr" value="0x5500" style="max-width:140px"></label>
           <label>عنوان FDL2 <input type="text" id="spd-addr2" dir="ltr" value="0x9efffe00" style="max-width:160px"></label>
         </div>
+        <p class="note" id="spd-addr-note">العنوانين دول القيم الشائعة لأغلب معالجات Unisoc — العنوان مش ثابت لكل
+          المعالجات: spd_dump بياخد العنوان مع كل ملف لودر (<span dir="ltr">fdl FILE addr</span>)، ولو العنوان
+          غلط اللودر مش بيشتغل. لو الأداة رفضت اللودر، دوّر على عنوان FDL1/FDL2 الصح لمعالج جهازك في توثيق
+          المشروع، واكتبه هنا.</p>
         <div class="row">
           <button class="btn small" onclick="spdRun('r')">اقرا كل حاجة (r all)</button>
           <button class="btn small" onclick="spdRun('read_part')">اقرا بارتيشن (read_part)</button>
@@ -1685,16 +1689,29 @@ async function iosDo(){
   if (r.output && line) line.textContent += '\n' + r.output;
 }
 
+let MODE_RAN = null;   // آخر وضع اتنفذ بنجاح: {label, at}
+
 async function modesStatus(){
   const line = $('modes-line');
   if (!line) return;
   let r = null;
   try { r = await j('/api/adb'); } catch (e) { r = null; }
   const connected = !!(r && (r.connected || (r.status && r.status.connected)));
-  line.className = connected ? 'muted small' : 'warn small';
-  line.textContent = connected
-    ? 'ADB متصل — اختار الوضع اللي عايزه.'
-    : 'مفيش جهاز متصل. وصّل الكابل وفعّل تصحيح USB، وبعدها اختار الوضع.';
+  if (connected) {
+    line.className = 'muted small';
+    line.textContent = 'ADB متصل — اختار الوضع اللي عايزه.';
+    return;
+  }
+  const fresh = MODE_RAN && (Date.now() - MODE_RAN.at < 180000);
+  if (fresh) {
+    // الأمر نجح والجهاز بيعيد التشغيل — قطع ADB هنا طبيعي، ومش «مفيش جهاز متصل»
+    line.className = 'ok small';
+    line.textContent = '✓ ' + MODE_RAN.label + ' اتنفذ — الجهاز بيعيد التشغيل، وADB بيقطع بعد الأمر ده (طبيعي). ' +
+      'لو الجهاز رجع في وضع تاني، «اقرا الجهاز» هيلاقيه.';
+    return;
+  }
+  line.className = 'warn small';
+  line.textContent = 'مفيش جهاز متصل. وصّل الكابل وفعّل تصحيح USB، وبعدها اختار الوضع.';
 }
 
 function modeAsk(mode){ MODE_CONFIRM = mode; renderModeConfirm(); }
@@ -1731,6 +1748,7 @@ async function modeDo(){
   if (r.ok) {
     out.className = 'ok';
     out.textContent = '✓ ' + (r.label || MODE_TEXT[mode].label) + ' — ' + (r.message || '');
+    MODE_RAN = {label: (r.label || MODE_TEXT[mode].label), at: Date.now()};
   } else {
     out.className = 'bad';
     let msg = '⛔ ' + (r.error || 'فشل') +
@@ -2011,12 +2029,29 @@ async function repairAdb(){
   if (fix) fix.hidden = !!(r.status && r.status.connected);
 }
 
+function adbPill(info){
+  // الشريط العلوي بيحكي حالة الاتصال بس — مش نتيجة القراءة. لازم يقول نفس اللي
+  // السطر اللي تحته بيقوله، وإلا الصفحة بتقول «مفيش اتصال» و«ADB متصل» في نفس الوقت.
+  const state = ((info && info.state) || '').toLowerCase();
+  if (info && info.connected) return {text: 'ADB متصل', cls: 'ok'};
+  if (state === 'unauthorized') return {text: 'ADB متصل بس مش مسموح', cls: 'warn'};
+  if (state && state !== 'device') return {text: 'الجهاز ظاهر بحالة ' + state + ' — مش ADB', cls: 'warn'};
+  return {text: 'مفيش اتصال', cls: 'warn'};
+}
+
+function setHomePill(info){
+  const pill = $('home-pill');
+  if (!pill) return;
+  const p = adbPill(info || {});
+  pill.className = 'pill ' + p.cls;
+  pill.innerHTML = 'الاتصال: <b>' + esc(p.text) + '</b>';
+}
+
 async function loadAdb(){
   const r = await j('/api/adb');
   if (r && r.line) {
     renderAdb(r);
-    const pill = $('home-pill');
-    if (pill) pill.innerHTML = 'الوضع: <b>' + (r.connected ? 'ADB متصل' : 'مفيش اتصال') + '</b>';
+    setHomePill(r);
   }
 }
 
@@ -2050,14 +2085,12 @@ function renderRead(r){
     const secs = (r.seconds >= 0.1) ? r.seconds + ' ثانية' : 'أقل من ٠٫١ ثانية';
     bar.textContent = 'اتقرا من ' + modeText + ' — ' + secs + ' · ' +
       (r.cards || []).length + ' كروت · اتسجل في السجل';
-    const pill = $('home-pill');
-    if (pill) pill.innerHTML = 'الوضع: <b>' + modeText + '</b>';
+    // الشريط العلوي بيفضل بيحكي حالة الاتصال — وضع القراءة مكانه الشريط ده
+    setHomePill(r.adb || {});
   } else {
     bar.className = 'warnbar';
     // الشريط العلوي بيحكي حالة ADB الحقيقية، مش نتيجة القراءة
-    const pill0 = $('home-pill');
-    const adbOk = !!(r.adb && r.adb.connected);
-    if (pill0) pill0.innerHTML = 'الوضع: <b>' + (adbOk ? 'ADB متصل' : 'مفيش اتصال') + '</b>';
+    setHomePill(r.adb || {});
     bar.textContent = 'القراءة الكاملة محتاجة ADB أو Fastboot. اللي ظاهر تحت هو اللي ويندوز شايفه.' +
       ((r.warnings && r.warnings.length) ? ' — ' + r.warnings[0] : '');
   }
