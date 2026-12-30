@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أداة الورشة الموحدة v0.32</title>
+<title>أداة الورشة الموحدة v0.33</title>
 <style>
 
 :root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--warn:#fbbf24;--ok:#34d399;--bad:#f87171;--line:#334155}
@@ -204,7 +204,7 @@ button{font:inherit}
 <body>
 <div class="shell">
   <div class="side">
-  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.32</span></div>
+  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.33</span></div>
   <div class="nav">
     <a data-sec="sec-home"><span class="dot"></span> قراءة الجهاز</a>
     <div class="sec">أقسام حسب النوع</div>
@@ -367,6 +367,36 @@ button{font:inherit}
         <p class="muted small" id="modes-line"></p>
         <div id="mode-confirm"></div>
         <p id="mode-result" class="muted"></p>
+      </div>
+      <div class="card">
+        <h3>Spreadtrum / Unisoc — SPD (spd_dump)</h3>
+        <p class="muted">spd_dump (spreadtrum_flash) أداة خارجية في <span dir="ltr">tools/spreadtrum</span> —
+          بنشغّلها كعملية منفصلة، مفيش كود منقول. <b>قراءة بس</b>: r / read_part / read_parts.
+          أي كتابة أو مسح مقفولة. FDL1 و FDL2 <b>إلزاميين</b> من <span dir="ltr">tools/loaders</span>.</p>
+        <p class="muted small" id="spd-line">بيقرا حالة الأدوات…</p>
+        <div class="row">
+          <button class="btn small" onclick="spdStatus()">افحص الأدوات</button>
+          <select id="spd-fdl1"></select>
+          <select id="spd-fdl2"></select>
+        </div>
+        <div class="row">
+          <label>عنوان FDL1 <input type="text" id="spd-addr1" dir="ltr" value="0x5500" style="max-width:140px"></label>
+          <label>عنوان FDL2 <input type="text" id="spd-addr2" dir="ltr" value="0x9efffe00" style="max-width:160px"></label>
+        </div>
+        <div class="row">
+          <button class="btn small" onclick="spdRun('r')">اقرا كل حاجة (r all)</button>
+          <button class="btn small" onclick="spdRun('read_part')">اقرا بارتيشن (read_part)</button>
+          <button class="btn small" onclick="spdRun('read_parts')">اقرا قايمة (read_parts)</button>
+          <button class="btn small" onclick="spdOpenFolder()">افتح مجلد spd_dump</button>
+        </div>
+        <div class="row">
+          <input type="text" id="spd-part" placeholder="اسم البارتيشن (system / boot)" dir="ltr">
+          <input type="text" id="spd-size" placeholder="الحجم (0x100000 أو رقم)" dir="ltr">
+          <input type="text" id="spd-offset" placeholder="الإزاحة (افتراضي 0)" dir="ltr">
+          <select id="spd-list"></select>
+        </div>
+        <div id="spd-steps"></div>
+        <pre id="spd-out" class="muted" dir="ltr"></pre>
       </div>
       <div class="card">
         <h3>Qualcomm — EDL (edl)</h3>
@@ -624,6 +654,7 @@ document.querySelectorAll('.nav a[data-sec]').forEach(a => a.onclick = (ev) => {
   if (sec === 'sec-modes') safeCall('أوضاع الجهاز', modesStatus);
   if (sec === 'sec-modes') safeCall('أدوات MTK', mtkStatus);
   if (sec === 'sec-modes') safeCall('أدوات edl', edlStatus);
+  if (sec === 'sec-modes') safeCall('أدوات SPD', spdStatus);
   try { history.replaceState(null, '', '#' + sec); } catch (e) {}
   window.scrollTo(0, 0);
 });
@@ -1121,6 +1152,81 @@ async function portCheck(kind){
   if (!r) { text.className = 'warn small'; text.textContent = 'الفحص فشل — جرّب تاني.'; return; }
   text.className = r.present ? 'ok small' : 'muted small';
   text.textContent = r.text || (r.present ? 'البورت ظاهر.' : 'البورت مش ظاهر.');
+}
+
+async function spdStatus(){
+  const line = $('spd-line');
+  const steps = $('spd-steps');
+  if (line) { line.className = 'muted small'; line.textContent = 'بيقرا…'; }
+  let r = null;
+  try { r = await j('/api/spd/status'); } catch (e) { r = null; }
+  if (!r) {
+    if (line) { line.className = 'warn small'; line.textContent = 'الفحص فشل — جرّب تاني.'; }
+    return;
+  }
+  if (line) {
+    line.className = r.ready ? 'ok small' : 'warn small';
+    line.textContent = r.message;
+  }
+  if (steps) {
+    steps.innerHTML = r.ready ? '' :
+      '<ol class="steps">' + (r.steps || []).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>';
+  }
+  const f1 = $('spd-fdl1'), f2 = $('spd-fdl2'), list = $('spd-list');
+  const opts = function(items, empty){
+    return (items && items.length) ? items.map(function(n){
+      return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+    }).join('') : '<option value="">(' + empty + ')</option>';
+  };
+  if (f1) f1.innerHTML = opts(r.fdl1, 'مفيش FDL1 في tools/loaders');
+  if (f2) f2.innerHTML = opts(r.fdl2, 'مفيش FDL2 في tools/loaders');
+  if (list) list.innerHTML = opts(r.loaders, 'مفيش ملفات في tools/loaders');
+  if (r.defaults) {
+    const a1 = $('spd-addr1'), a2 = $('spd-addr2');
+    if (a1 && !a1.value) a1.value = r.defaults.fdl1_addr;
+    if (a2 && !a2.value) a2.value = r.defaults.fdl2_addr;
+  }
+}
+
+async function spdRun(command){
+  const out = $('spd-out');
+  const body = {
+    command: command,
+    fdl1: ($('spd-fdl1') || {}).value || '',
+    fdl2: ($('spd-fdl2') || {}).value || '',
+    fdl1_addr: ($('spd-addr1') || {}).value || '',
+    fdl2_addr: ($('spd-addr2') || {}).value || '',
+    partition: ($('spd-part') || {}).value || '',
+    size: ($('spd-size') || {}).value || '',
+    offset: ($('spd-offset') || {}).value || '',
+    list_file: ($('spd-list') || {}).value || ''
+  };
+  if (out) { out.className = 'muted'; out.textContent = 'بيشتغل… ممكن ياخد وقت طويل في r all.'; }
+  let r;
+  try { r = await post('/api/spd/run', body); }
+  catch (e) { r = {ok: false, error: 'العملية اتقطعت — جرّب تاني.'}; }
+  if (!out) return;
+  if (r.ok) {
+    out.className = 'ok';
+    out.textContent = '✓ ' + command + (r.seconds ? ' — ' + r.seconds + ' ثانية' : '') +
+      (r.dump_dir ? '\nمجلد الناتج: ' + r.dump_dir : '') + '\n\n' + (r.output || '(مفيش مخرجات)');
+  } else {
+    out.className = 'bad';
+    out.textContent = '⛔ ' + (r.error || 'فشل') +
+      ((r.returncode === null || r.returncode === undefined) ? '' : ' (exit ' + r.returncode + ')') +
+      '\n\n' + (r.output || '');
+  }
+}
+
+async function spdOpenFolder(){
+  const line = $('spd-line');
+  let r;
+  try { r = await post('/api/tools/open', {target: 'spreadtrum'}); }
+  catch (e) { r = {ok: false, error: 'مقدرتش أفتح الفولدر.'}; }
+  if (line) {
+    line.className = r.ok ? 'ok small' : 'warn small';
+    line.textContent = r.ok ? ('اتفتح: ' + r.path) : ('⛔ ' + (r.error || 'فشل'));
+  }
 }
 
 async function edlStatus(){

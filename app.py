@@ -42,6 +42,7 @@ import edl_tool
 import ios_modes
 import mtkclient_tool
 import python_env
+import spd_tool
 import local_apps
 import usb_scan
 from modules_data import MODULES
@@ -49,7 +50,7 @@ from templates_data import FAULT_TEMPLATES
 
 BASE = Path(__file__).resolve().parent
 LOG_FILE = Path(os.environ.get("WORKSHOP_LOG_FILE") or (BASE / "logs" / "evidence-log.jsonl"))
-VERSION = "0.32.0"
+VERSION = "0.33.0"
 TYPED_CONFIRMATION = "أؤكد"
 # قد إيه بنستنى بعد أمر إعادة التشغيل قبل ما نقرا الحالة تاني
 MODE_WAIT_SECONDS = 1.5
@@ -711,10 +712,41 @@ def edl_run(command: str, loader: str = "", partition: str = "") -> dict:
     return result
 
 
+def spd_run(payload: dict) -> dict:
+    """تشغيل spd_dump (أداة خارجية) — قراءة بس، واللودرات إلزامية، وكل خطوة بتتسجل."""
+    serial = ""
+    try:
+        devices = store.load_devices()
+        if devices:
+            serial = str(devices[-1].get("serial_partial", "") or "")
+    except Exception:
+        serial = ""
+    command = str(payload.get("command", ""))
+    result = spd_tool.run(
+        command,
+        fdl1=str(payload.get("fdl1", "")),
+        fdl2=str(payload.get("fdl2", "")),
+        fdl1_addr=str(payload.get("fdl1_addr", spd_tool.DEFAULT_FDL1_ADDR)),
+        fdl2_addr=str(payload.get("fdl2_addr", spd_tool.DEFAULT_FDL2_ADDR)),
+        partition=str(payload.get("partition", "")),
+        offset=str(payload.get("offset", "")),
+        size=str(payload.get("size", "")),
+        list_file=str(payload.get("list_file", "")),
+        serial=serial)
+    log_event("spd-run", {"command": command, "partition": str(payload.get("partition", ""))[:40],
+                          "fdl1": str(payload.get("fdl1", ""))[:60],
+                          "fdl2": str(payload.get("fdl2", ""))[:60],
+                          "ok": result.get("ok"), "returncode": result.get("returncode"),
+                          "dump_dir": result.get("dump_dir", ""),
+                          "output": (result.get("output") or "")[:200],
+                          "at": datetime.now().isoformat(timespec="seconds")})
+    return result
+
+
 def open_tools_folder(target: str = "tools") -> dict:
     """يفتح فولدر الأدوات في مستكشف الملفات — عشان المستخدم يحط MTKClient بنفسه."""
     paths = {"tools": mtkclient_tool.TOOLS_DIR, "edl": edl_tool.TOOLS_DIR,
-             "loaders": edl_tool.LOADERS_DIR}
+             "loaders": edl_tool.LOADERS_DIR, "spreadtrum": spd_tool.TOOLS_DIR}
     if target not in paths:
         return {"ok": False, "error": "مسار غير معروف."}
     path = paths[target]
@@ -1226,6 +1258,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/apps":
             return self._json({"apps": local_apps.detect_all(),
                                "note": local_apps.platform_note()})
+        if path == "/api/spd/status":
+            return self._json(spd_tool.status())
+        if path == "/api/edl/status":
+            return self._json(edl_tool.status())
+        if path == "/api/mtk/status":
+            return self._json(mtkclient_tool.status())
         if path == "/api/status":
             modules = module_status()
             return self._json({"version": VERSION, "tools": tool_status(),
@@ -1313,6 +1351,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/device/mode":
             result = device_mode(str(payload.get("mode", "")))
             return self._json(result)
+        if path == "/api/spd/status":
+            return self._json(spd_tool.status())
+        if path == "/api/spd/run":
+            return self._json(spd_run(payload))
         if path == "/api/edl/status":
             return self._json(edl_tool.status())
         if path == "/api/edl/run":

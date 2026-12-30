@@ -6,7 +6,7 @@
 An Arabic-first desktop tool for phone repair technicians: read the device, diagnose,
 clean up, and log every step — **fully local, no network connection at all**.
 
-- الإصدار / Version: **0.32.0**
+- الإصدار / Version: **0.33.0**
 - الترخيص / License: **GNU GPL v3** (انظر `LICENSE`)
 - Copyright (C) 2026 Mohamed Hagag
 
@@ -21,7 +21,7 @@ clean up, and log every step — **fully local, no network connection at all**.
 | الإعلانات المشبوهة | تطبيقات المستخدم اللي بتظهر فوق التطبيقات أو بتقرا الإشعارات، مع تعطيل/إزالة بتأكيد صريح |
 | أوضاع الجهاز | داونلود (Odin) / ريكفري / بوتلودر / EDL / MTK BROM + قراءة وضع الآيفون ومعالج DFU بخطوات ومؤقت |
 | الدرايفرات | تصنيف مجلد الدرايفرات، أجهزة ويندوز اللي عليها درايفر ناقص، وروابط الشركات الرسمية |
-| أدوات خارجية | MTKClient و edl كأدوات منفصلة (قراءة بس): جدول بارتيشنات و dump كامل |
+| أدوات خارجية | MTKClient و edl و spd_dump (Spreadtrum/Unisoc) كأدوات منفصلة (قراءة بس): جدول بارتيشنات و dump كامل |
 | السجل والتقارير | سجل أجهزة، سجل أدلة لكل عملية، وتقرير/إيصال للعميل بدون IMEI وبدون أسعار قطع الغيار |
 | التشخيص | قوالب أعطال استرشادية + أدوات ودرايفرات مكتشفة |
 
@@ -30,8 +30,19 @@ clean up, and log every step — **fully local, no network connection at all**.
 - **مفيش فلاش ولا مسح ولا فورمات** من البرنامج. مفيش تجاوز قفل/FRP/iCloud، ولا تغيير IMEI،
   ولا قراءة بيانات شخصية للمالك.
 - **مفيش تنزيل من الإنترنت** ولا تنصيب تلقائي لأي حاجة.
-- **مفيش أدوات حد تاني جوه الشحنة.** MTKClient و edl وغيرهم بتتحط في `tools/` بواسطة
+- **مفيش أدوات حد تاني جوه الشحنة.** MTKClient و edl و spd_dump وغيرهم بتتحط في `tools/` بواسطة
   المستخدم، والبرنامج بينفّذها **كعملية منفصلة** — كل أداة بترخيصها (انظر `CREDITS.md`).
+
+### أدوات خارجية مدعومة — Supported external tools
+
+| الأداة | الجهاز/الوضع | المسموح | ممنوع |
+|---|---|---|---|
+| MTKClient | MediaTek BROM | قراءة/بارتيشنات | أي كتابة |
+| edl | Qualcomm EDL (9008) | `printgpt` / `gpt` / `r` / `rl` | أي كتابة |
+| spd_dump (spreadtrum_flash) | Spreadtrum/Unisoc | `r` / `read_part` / `read_parts` | `w` / `write_part` / `erase` … |
+
+كل أداة بتتحط في `tools/` بواسطة المستخدم، وبتتنفّذ كعملية منفصلة. اللودرات (loader / FDL1 / FDL2)
+من `tools/loaders` وإلزامية — البرنامج ما بينزّلش حاجة من النت.
 
 ## ٣) المتطلبات — Requirements
 

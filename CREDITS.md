@@ -12,6 +12,7 @@
 |---|---|---|---|
 | **MTKClient** (bkerler) | قراءة بارتيشنات/ dump أجهزة MediaTek من وضع BROM | **GPL-3.0** | https://github.com/bkerler/mtkclient |
 | **edl** (bkerler) | قراءة بارتيشنات/ dump أجهزة Qualcomm عبر Firehose/EDL | **GPL-3.0** | https://github.com/bkerler/edl |
+| **spd_dump** (spreadtrum_flash — TomKing062) | قراءة/ dump أجهزة Spreadtrum/Unisoc (SPD) | الأصل (ilyakurdyukov) **Unlicense / public domain**؛ فرع TomKing062 منشور **بدون ملف ترخيص واضح** — بنستدعيه كأداة منفصلة ومش بنوزّعه | https://github.com/TomKing062/spreadtrum_flash |
 | **Android Platform-Tools** (`adb`, `fastboot`) | قراءة أجهزة أندرويد وتغيير وضع الإقلاع | Android SDK terms (Google) | https://developer.android.com/tools/releases/platform-tools |
 | **libimobiledevice** (`idevice_id`, `ideviceinfo`, `ideviceenterrecovery`) | قراءة وضع الآيفون ودخول Recovery | LGPL-2.1 | https://libimobiledevice.org/ |
 | **libirecovery** (`irecovery`) | قراءة وضع Recovery/DFU | LGPL-2.1 | https://github.com/libimobiledevice/libirecovery |
@@ -19,6 +20,7 @@
 | **Python** | بيئة التشغيل | PSF License | https://www.python.org/ |
 
 > تراخيص MTKClient و edl اتأكدت من صفحة الترخيص الرسمية لكل مشروع على GitHub (GPL-3.0).
+> spreadtrum_flash: الأصل Unlicense (public domain)، وفرع TomKing062 مفيش فيه ملف ترخيص — علشان كده مش بنوزّعه، بنستدعيه بس.
 > الباقي: راجع ملف LICENSE في كل مشروع قبل أي توزيع أو استخدام تجاري.
 
 ## ملفات اللودر والدرايفرات
@@ -31,5 +33,6 @@
 
 - **bkerler** على MTKClient و edl — الأداتين اللي بيعتمد عليهم الشغل العميق مع MTK وQualcomm.
 - **libimobiledevice** و **libirecovery** على أدوات الآيفون مفتوحة المصدر.
+- **ilyakurdyukov** و **TomKing062** على spreadtrum_flash / spd_dump.
 - **daynix** على UsbDk.
 - مجتمع **Android Platform-Tools** و **Python**.
