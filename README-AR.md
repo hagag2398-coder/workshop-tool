@@ -1,4 +1,19 @@
-# أداة الورشة الموحدة v0.35.2
+# أداة الورشة الموحدة v0.35.3
+
+## v0.35.3: إصلاحين في تشخيص البايثون (من تجربة MTK)
+
+- **أمر التسطيب بقى بالاسم اللي شغّال فعلاً:** التشخيص بيجرّب `python` ثم `py` ثم `py -3`
+  بالترتيب، ولو `python` مش على PATH والأمر الصح `py -3`، الأمر اللي بيتكتب هو
+  `py -3 -m pip install …` — مش `python -m pip install` (اللي كان بيرجع فاضي).
+- **أسماء pip الصح:** `usb` → `pyusb`، `serial` → `pyserial`، `Crypto` → `pycryptodome`،
+  `Cryptodome` → `pycryptodomex`، `keystone` → `keystone-engine`. قبل كده الأمر كان بيطلع
+  بأسماء الـimport وpip ما كانش بيعرفها.
+- **مفيش PySide6:** مكتبات MTKClient بقت قايمة الـCLI بس — `pyusb pyserial pycryptodome
+  pycryptodomex colorama capstone keystone-engine` — والفحص بيوري الناقص بس. قبل كده
+  الترشيح كان `pip install -r requirements.txt` اللي بينزّل الواجهة الرسومية (٢٠٠+ ميجا).
+- **edl كمان:** مكتباته بقت اللي بنحتاجه للقراءة المحلية بس (من غير qrcode/requests/passlib/
+  Exscript/paramiko).
+- **لو مفيش بايثون خالص:** رسالة واضحة + لينك python.org + تنبيه «Add python.exe to PATH».
 
 ## v0.35.2: خيار «سيب الجهاز في وضع Download» (--no-reboot)
 

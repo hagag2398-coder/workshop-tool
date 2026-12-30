@@ -27,9 +27,10 @@ DUMPS_DIR = Path(os.environ.get("WORKSHOP_DATA_DIR") or (BASE / "data")) / "dump
 EDL_URL = "https://github.com/bkerler/edl"
 USBDK_URL = "https://github.com/daynix/UsbDk/releases"
 
-# المكتبات اللي edl محتاجها (من requirements.txt بتاعهم)
-EDL_MODULES = ("usb", "serial", "docopt", "Crypto", "lxml", "colorama", "capstone",
-               "keystone", "qrcode", "requests", "passlib", "paramiko")
+# مكتبات edl اللي بنحتاجها فعلاً للقراءة المحلية (من غير qrcode/requests/passlib/
+# Exscript/paramiko — دول لحاجات الشبكة والتشخيص اللي إحنا مقفولين عليها).
+EDL_MODULES = ("usb", "serial", "docopt", "Crypto", "Cryptodome", "colorama", "capstone",
+               "lxml")
 
 ALLOWED_READ = ("printgpt", "gpt", "r", "rl")
 FORBIDDEN = ("w", "wf", "wl", "wo", "e", "es", "ess", "erase", "write", "format",
@@ -40,7 +41,8 @@ PARTITION_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 INSTALL_STEPS = [
     "نزّل edl من " + EDL_URL + " (Download ZIP) وفك الضغط.",
     "حط محتوياته جوه tools/edl (لازم يبقى فيه edl.py).",
-    "سطّب متطلباته: python -m pip install -r requirements.txt من فولدر tools/edl.",
+    "سطّب مكتبات edl اللي بنحتاجها: py -3 -m pip install pyusb pyserial docopt "
+    "pycryptodome pycryptodomex colorama capstone lxml",
     "سطّب UsbDk من " + USBDK_URL + " (ملف .msi) + درايفر QC 9008.",
     "اتأكد بـ UsbDkController -n إن الجهاز ظاهر بـpid 0x9008.",
     "حط ملف اللودر بتاع الجهاز في tools/loaders (البرنامج ما بينزّلش لودرات من النت).",
@@ -92,9 +94,11 @@ def status() -> dict:
         out["message"] = "فولدر tools/edl مش موجود — اعمل الفولدر وحط فيه edl (مفيش تنزيل تلقائي)."
     elif not entry:
         out["message"] = "الفولدر موجود بس مش لاقي edl.py جواه — فك ضغط edl جوه tools/edl نفسه."
+    elif python.get("no_python"):
+        out["message"] = python_env.NO_PYTHON_MESSAGE
     elif not python["found"]:
-        missing = "، ".join(python["missing"])
-        out["message"] = (f"مكتبات edl ناقصة عند البايثون ({missing}). "
+        missing = "، ".join(python_env.pip_packages(python["missing"]))
+        out["message"] = (f"مكتبات edl ناقصة ({missing}). "
                           f"أمر التسطيب: {python['hint']}")
     elif not available_loaders:
         out["message"] = ("مفيش لودر في tools/loaders — لازم تحط ملف اللودر بنفسك "

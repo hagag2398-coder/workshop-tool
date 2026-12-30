@@ -76,7 +76,7 @@ MODULES: list[dict] = [
         "detect": ["mtk", "mtkclient"],
         "install": [
             "Python 3.9+ (٦٤ بت) مضاف في PATH",
-            "pip install mtkclient",
+            "pip install pyusb pyserial pycryptodome pycryptodomex colorama capstone keystone-engine",
             "درايفر MTK USB (MediaTek PreLoader/DA)",
             "UsbDk 64-bit (ويندوز)",
             "صلاحيات أدمن",
@@ -85,6 +85,8 @@ MODULES: list[dict] = [
         "read_commands": ["mtk printgpt", "mtk r boot boot.img"],
         "notes": [
             "بيستدعى من برنامجنا كأداة خارجية — مفيش كود منه جوه برنامجنا.",
+            "ماتسطّبش requirements.txt الكامل ولا حزمة mtkclient من PyPI — بيجرّوا pyside6 "
+            "(واجهة رسومية ٢٠٠+ ميجا) إحنا مش بنستخدمها. مكتبات الـCLI كفاية.",
             "جواه ٨٩٩ ملف payload ثنائي مش مبني من السورس؛ إحنا مش بنوزّعها.",
             "أمر القراءة الوحيد المعروض هنا هو printgpt (قراءة جدول الأقسام).",
         ],
@@ -103,7 +105,7 @@ MODULES: list[dict] = [
         "detect": ["edl", "edl.py"],
         "install": [
             "Python 3.9+ في PATH",
-            "pip install -r requirements.txt (من ريبو edl)",
+            "pip install pyusb pyserial docopt pycryptodome pycryptodomex colorama capstone lxml",
             "درايفر Qualcomm HS-USB QDLoader 9008",
             "UsbDk 64-bit (ويندوز)",
             "صلاحيات أدمن",

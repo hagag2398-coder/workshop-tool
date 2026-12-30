@@ -24,12 +24,16 @@ DUMPS_DIR = Path(os.environ.get("WORKSHOP_DATA_DIR") or (BASE / "data")) / "dump
 MTKCLIENT_URL = "https://github.com/bkerler/mtkclient"
 USBDK_URL = "https://github.com/daynix/UsbDk/releases"
 
-MTK_MODULES = ("usb",)
+# مكتبات الـCLI بس. requirements.txt بتاع MTKClient فيه pyside6 + shiboken6 (واجهة رسومية
+# ٢٠٠+ ميجا) وflake8/unicorn/mfusepy — إحنا مش بنستخدم الواجهة ولا الـFUSE، فمش بنطلبهم.
+MTK_MODULES = ("usb", "serial", "Crypto", "Cryptodome", "colorama", "capstone", "keystone")
 
 INSTALL_STEPS = [
     "نزّل MTKClient من " + MTKCLIENT_URL + " (Download ZIP) وفك الضغط.",
     "حط محتويات الفولدر جوه tools/mtkclient (لازم يبقى فيه mtk.py).",
-    "سطّب متطلباته: python -m pip install -r requirements.txt من نفس الفولدر.",
+    "سطّب مكتبات الـCLI بس: py -3 -m pip install pyusb pyserial pycryptodome pycryptodomex "
+    "colorama capstone keystone-engine   (لو python مش موجود استخدم python بدل py -3).",
+    "ماتسطّبش requirements.txt كامل — بيجرّ pyside6 (واجهة رسومية ٢٠٠+ ميجا) إحنا مش بنستخدمها.",
     "سطّب UsbDk من " + USBDK_URL + " (ملف .msi) + درايفر MTK Serial Port.",
     "اتأكد بـ UsbDkController -n إن الجهاز ظاهر بـ0x0E8D 0x0003.",
     "وصّل الجهاز مقفول وهو في وضع BROM/Preloader، وبعدها دوس «اقرا البارتيشنات».",
@@ -67,8 +71,12 @@ def status() -> dict:
     elif not entry:
         out["message"] = ("الفولدر موجود بس مش لاقي mtk.py جواه — فك ضغط MTKClient جوه "
                           "tools/mtkclient نفسه.")
+    elif python.get("no_python"):
+        out["message"] = python_env.NO_PYTHON_MESSAGE
     elif not python["found"]:
-        out["message"] = ("مكتبة pyusb ناقصة عند البايثون. أمر التسطيب: " + python["hint"])
+        missing = "، ".join(python_env.pip_packages(python["missing"]))
+        out["message"] = (f"مكتبات MTKClient ناقصة ({missing}). "
+                          f"أمر التسطيب: {python['hint']}")
     else:
         out["ready"] = True
         out["message"] = ("MTKClient جاهز — قراءة بس (printgpt و rl). "

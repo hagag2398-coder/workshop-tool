@@ -66,14 +66,61 @@ def check_modules(argv: list[str], modules) -> dict:
     return {"ok": not missing, "missing": missing, "error": ""}
 
 
-def install_hint(missing, requirements: str = "") -> str:
-    """أمر التسطيب بالحرف للمكتبات الناقصة."""
+# اسم المكتبة في pip ≠ اسمها في import — لازم نطبع الاسم اللي pip يفهمه
+PIP_NAMES = {
+    "usb": "pyusb",
+    "serial": "pyserial",
+    "Crypto": "pycryptodome",
+    "Cryptodome": "pycryptodomex",
+    "keystone": "keystone-engine",
+    "docopt": "docopt",
+    "lxml": "lxml",
+    "colorama": "colorama",
+    "capstone": "capstone",
+    "pymobiledevice3": "pymobiledevice3",
+    "qrcode": "qrcode",
+    "requests": "requests",
+    "passlib": "passlib",
+    "paramiko": "paramiko",
+    "Exscript": "Exscript",
+}
+
+PYTHON_URL = "https://www.python.org/downloads/windows/"
+
+NO_PYTHON_MESSAGE = (
+    "بايثون مش متسطّب على الجهاز (أو مش على PATH). نزّله من " + PYTHON_URL +
+    " — وفي أول شاشة في المُسطّب علّم على «Add python.exe to PATH» قبل ما تدوس Install Now.")
+
+
+def pip_name(module: str) -> str:
+    """اسم المكتبة في pip."""
+    return PIP_NAMES.get(module, module)
+
+
+def pip_packages(missing) -> list:
+    """أسماء pip للمكتبات الناقصة، من غير تكرار."""
+    out = []
+    for module in missing or []:
+        name = pip_name(module)
+        if name not in out:
+            out.append(name)
+    return out
+
+
+def interpreter(argv) -> str:
+    """اسم البايثون اللي هنكتبه في الأمر (python أو py -3)."""
+    return " ".join(argv) if argv else "python"
+
+
+def install_hint(missing, requirements: str = "", argv=None) -> str:
+    """أمر التسطيب بالحرف للمكتبات الناقصة، بالاسم اللي اشتغل فعلاً."""
     if not missing:
         return ""
-    packages = " ".join(missing)
-    hint = f"python -m pip install {packages}"
+    packages = " ".join(pip_packages(missing))
+    hint = f"{interpreter(argv)} -m pip install {packages}"
     if requirements:
-        hint += f"   (أو من فولدر الأداة: python -m pip install -r {requirements})"
+        hint += (f"   (أو من فولدر الأداة: {interpreter(argv)} "
+                 f"-m pip install -r {requirements})")
     return hint
 
 
@@ -93,15 +140,20 @@ def pick(modules=("usb",)) -> dict:
         if checked["ok"]:
             return {"found": True, "argv": item["argv"], "source": item["source"],
                     "version": info["version"], "missing": [], "tried": tried,
-                    "hint": ""}
-    # مفيش واحد كامل: نرجّع اللي ناقصه أقل حاجة (عشان التسطيب يبقى أقل)
-    usable = [t for t in tried if t.get("version")] or tried
-    best = min(usable, key=lambda t: len(t.get("missing", []))) if usable else \
-        {"argv": [sys.executable], "source": "بايثون البرنامج المدمج",
-         "missing": list(modules), "version": ""}
+                    "hint": "", "no_python": False, "interpreter": interpreter(item["argv"])}
+    # مفيش بايثون خالص على الجهاز؟
+    usable = [t for t in tried if t.get("version")]
+    if not usable:
+        return {"found": False, "argv": [], "source": "", "version": "",
+                "missing": list(modules), "tried": tried, "hint": "",
+                "no_python": True, "interpreter": "",
+                "message": NO_PYTHON_MESSAGE}
+    # في بايثون بس المكتبات ناقصة: نرجّع اللي ناقصه أقل حاجة، والأمر بالاسم اللي اشتغل
+    best = min(usable, key=lambda t: len(t.get("missing", [])))
     return {"found": False, "argv": best["argv"], "source": best["source"],
             "version": best.get("version", ""), "missing": best.get("missing", list(modules)),
-            "tried": tried, "hint": install_hint(best.get("missing", []))}
+            "tried": tried, "no_python": False, "interpreter": interpreter(best["argv"]),
+            "hint": install_hint(best.get("missing", []), argv=best["argv"])}
 
 
 def usbdk_available() -> dict:

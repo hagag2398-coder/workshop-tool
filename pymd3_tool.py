@@ -85,11 +85,13 @@ def status() -> dict:
     if out["ready"]:
         out["message"] = ("pymobiledevice3 جاهز — قراءة بس (list / info / get / version) "
                           f"على {out['python']} {out['version']}.")
+    elif picked.get("no_python"):
+        out["message"] = python_env.NO_PYTHON_MESSAGE
     elif out["missing"]:
         out["message"] = ("pymobiledevice3 مش مسطّب على البايثون اللي عندك — "
                           f"الأمر: {out['hint']}")
     else:
-        out["message"] = "مفيش بايثون مناسب — سطّب بايثون ٣٫٩+ الأول."
+        out["message"] = python_env.NO_PYTHON_MESSAGE
     return out
 
 
@@ -124,7 +126,8 @@ def run(command: str, key: str = "", timeout: int = 180) -> dict:
 
     picked = pick_python()
     if not picked.get("found"):
-        out["error"] = (f"pymobiledevice3 مش مسطّب — {picked.get('hint') or 'سطّب بايثون ٣٫٩+.'}")
+        out["error"] = (python_env.NO_PYTHON_MESSAGE if picked.get("no_python")
+                        else f"pymobiledevice3 مش مسطّب — {picked.get('hint')}")
         return out
 
     argv = list(picked["argv"]) + ["-m", "pymobiledevice3", *commands]
