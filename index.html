@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أداة الورشة الموحدة v0.35.3</title>
+<title>أداة الورشة الموحدة v0.35.4</title>
 <style>
 
 :root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--warn:#fbbf24;--ok:#34d399;--bad:#f87171;--line:#334155}
@@ -204,7 +204,7 @@ button{font:inherit}
 <body>
 <div class="shell">
   <div class="side">
-  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.35.3</span></div>
+  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.35.4</span></div>
   <div class="nav">
     <a data-sec="sec-home"><span class="dot"></span> قراءة الجهاز</a>
     <div class="sec">أقسام حسب النوع</div>
@@ -404,7 +404,6 @@ button{font:inherit}
           <button class="btn" onclick="modeAsk('recovery')">ريكفري</button>
           <button class="btn" onclick="modeAsk('bootloader')">بوتلودر / فاست بوت</button>
           <button class="btn" onclick="modeAsk('edl')">EDL — كوالكوم</button>
-          <button class="btn" onclick="modeAsk('mtk')">BROM / Preloader — MTK</button>
         </div>
         <p class="muted small" id="edl-driver-line">
           <button class="btn small" onclick="portCheck('edl')">افحص درايفر 9008</button>
@@ -473,14 +472,18 @@ button{font:inherit}
           إحنا بنشغّله كعملية منفصلة، ومش بنسحب كوده جوه البرنامج. <b>قراءة بس</b>: جدول البارتيشنات
           وdump كامل. مفيش أي كتابة أو مسح أو فك بوتلودر هنا.</p>
         <p class="muted small" id="mtk-line">بيقرا حالة الأدوات…</p>
+        <p class="warnbar" id="mtk-howto">دوس <b>«اقرا البارتيشنات» الأول</b> — الأداة بتفضل مستنية بورت
+          الـPreloader — وبعدها وصّل الكابل (أو رجّع البطارية) والجهاز مقفول. متستناش البورت يظهر
+          قبل ما تدوس، وإلا الفرصة بتفوت في ثانية.</p>
         <div class="row">
-          <button class="btn small" onclick="mtkStatus()">افحص الأدوات</button>
-          <button class="btn small" onclick="mtkRun('printgpt')">اقرا البارتيشنات (printgpt)</button>
+          <button class="btn primary" onclick="mtkRun('printgpt')">اقرا البارتيشنات (printgpt)</button>
           <button class="btn small" onclick="mtkRun('rl')">اعمل dump كامل (rl)</button>
+          <button class="btn small" onclick="mtkStatus()">افحص الأدوات</button>
           <button class="btn small" onclick="mtkOpenFolder()">افتح مجلد الأدوات</button>
         </div>
+        <p class="muted small" id="mtk-attempt"></p>
         <div id="mtk-steps"></div>
-        <pre id="mtk-out" class="muted" dir="ltr"></pre>
+        <pre id="mtk-out" class="muted" dir="ltr" hidden></pre>
       </div>
       <div class="card">
         <h3>الآيفون</h3>
@@ -1181,16 +1184,6 @@ const MODE_TEXT = {
   edl:        {label: 'EDL — كوالكوم', cmd: 'adb reboot edl',
                after: 'الجهاز في وضع EDL — محتاج درايفر Qualcomm HS-USB QDLoader 9008 على الويندوز، وافتح NCK/MRT.',
                fail: 'الجهاز ده مش بيقبل الدخول لـEDL من ADB — محتاج test points أو أداة متخصصة.'},
-  mtk:        {label: 'BROM / Preloader — MTK', cmd: 'adb reboot edl (أول محاولة)',
-               after: 'الجهاز في وضع EDL/BROM — لو مظهرش بورت MTK، اعمل الخطوات اليدوية.',
-               steps: [
-                 'اقفل الجهاز خالص (اضغط زرار الباور ١٠ ثواني لو لازم).',
-                 'اضغط زرار الصوت وخليه مضغوط — فوق في معظم الماركات، وتحت في غيرها.',
-                 'وصّل كابل USB وهو مضغوط، وسيبه بعد ٣–٥ ثواني.',
-                 'راقب على ويندوز: لازم يظهر «Preloader» أو «MTK USB Port» أو VCOM في إدارة الأجهزة.',
-                 'لو البورت ظهر، افتح MTKClient أو الأداة اللي بتشتغل بيها.'
-               ],
-               limits: 'الحالات المقفولة أو الأجهزة اللي مش بتستجيب محتاجة MTKClient أو البوكس — مش البرنامج ده. ومفيش أي فلاش أو مسح من هنا.'}
 };
 let MODE_CONFIRM = null;
 
@@ -1489,23 +1482,54 @@ async function mtkStatus(){
   }
 }
 
-async function mtkRun(command){
-  const out = $('mtk-out');
-  if (out) { out.className = 'muted'; out.textContent = 'بيشتغل… ممكن ياخد دقايق لو dump كامل.'; }
-  let r;
-  try { r = await post('/api/mtk/run', {command: command}); }
-  catch (e) { r = {ok: false, error: 'العملية اتقطعت — جرّب تاني.'}; }
-  if (!out) return;
-  if (r.ok) {
-    out.className = 'ok';
-    out.textContent = '✓ ' + command + (r.seconds ? ' — ' + r.seconds + ' ثانية' : '') +
-      (r.dump_dir ? '\nمجلد الـdump: ' + r.dump_dir : '') + '\n\n' + (r.output || '(مفيش مخرجات)');
-  } else {
-    out.className = 'bad';
-    out.textContent = '⛔ ' + (r.error || 'فشل') +
-      ((r.returncode === null || r.returncode === undefined) ? '' : ' (exit ' + r.returncode + ')') +
-      '\n\n' + (r.output || '');
+let MTK_TIMER = null;
+
+function mtkShow(job){
+  const out = $('mtk-out'), att = $('mtk-attempt');
+  if (att) {
+    if (job.status === 'running') {
+      att.className = 'warn small';
+      att.textContent = 'محاولة ' + (job.attempt || 1) + ' من ' + (job.attempts || 1) +
+        ' — بستنى بورت الـPreloader… (الأداة بتحاول لوحدها، سيبها شغالة)';
+    } else {
+      att.className = job.ok ? 'ok small' : 'warn small';
+      att.textContent = job.ok ? '✓ خلص' : '⛔ وقفت بعد ' + (job.attempt || 1) + ' محاولة';
+    }
   }
+  if (!out) return;
+  out.hidden = false;
+  out.className = job.ok && job.status !== 'running' ? 'ok' : (job.status === 'running' ? 'muted' : 'bad');
+  let head = '';
+  if (job.status === 'running') head = '⏳ ' + job.command + ' — شغال…';
+  else if (job.ok) head = '✓ ' + job.command + (job.seconds ? ' — ' + job.seconds + ' ثانية' : '');
+  else head = '⛔ ' + job.command + (job.error ? ' — ' + job.error : '');
+  if (job.dump_dir && job.ok) head += '\nمجلد الـdump: ' + job.dump_dir;
+  out.textContent = head + '\n\n' + (job.output || '(مفيش مخرجات لسه)');
+  out.scrollTop = out.scrollHeight;
+}
+
+async function mtkRun(command){
+  const out = $('mtk-out'), att = $('mtk-attempt');
+  if (MTK_TIMER) { clearInterval(MTK_TIMER); MTK_TIMER = null; }
+  if (out) { out.hidden = false; out.className = 'muted'; out.textContent = 'بيبدأ…'; }
+  if (att) { att.className = 'warn small'; att.textContent = 'بجهّز العملية…'; }
+  let start;
+  try { start = await post('/api/mtk/run', {command: command}); }
+  catch (e) { start = {ok: false, error: 'العملية اتقطعت — جرّب تاني.'}; }
+  if (!start || !start.job_id) {
+    if (out) { out.className = 'bad'; out.textContent = '⛔ ' + ((start && start.error) || 'مقدرتش أبدأ'); }
+    return;
+  }
+  const id = start.job_id;
+  const tick = async function(){
+    let job = null;
+    try { job = await j('/api/mtk/progress?id=' + encodeURIComponent(id)); } catch (e) { job = null; }
+    if (!job || !job.status) return;
+    mtkShow(job);
+    if (job.status !== 'running' && MTK_TIMER) { clearInterval(MTK_TIMER); MTK_TIMER = null; }
+  };
+  await tick();
+  MTK_TIMER = setInterval(tick, 1500);
 }
 
 async function mtkOpenFolder(){

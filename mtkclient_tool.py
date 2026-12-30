@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import os
 import subprocess
+import threading
+import time
 from datetime import datetime
 
 import local_time
@@ -111,6 +113,123 @@ def _guard(argv: tuple) -> tuple:
         if word in joined:
             raise ValueError(f"أمر فيه كلمة ممنوعة ({word.strip()}) — القسم ده قراءة بس")
     return argv
+
+
+# ---------- تشغيل طويل بمخرجات مباشرة + إعادة محاولة ----------
+JOBS = {}
+JOB_LOCK = threading.Lock()
+OUTPUT_LIMIT = 200_000
+DEFAULT_ATTEMPTS = 3
+ATTEMPT_TIMEOUT = 180
+
+
+def _new_job(command: str, attempts: int) -> dict:
+    jid = "mtk-%d-%d" % (int(time.time() * 1000), len(JOBS))
+    job = {"id": jid, "command": command, "status": "running", "ok": False, "error": "",
+           "attempt": 0, "attempts": attempts, "output": "", "dump_dir": "",
+           "seconds": 0.0, "returncode": None,
+           "started": local_time.now().isoformat(timespec="seconds")}
+    with JOB_LOCK:
+        JOBS[jid] = job
+    return job
+
+
+def job_state(job_id: str) -> dict:
+    with JOB_LOCK:
+        job = JOBS.get(job_id or "")
+        return dict(job) if job else {}
+
+
+def _append(job: dict, text: str) -> None:
+    with JOB_LOCK:
+        job["output"] = (job["output"] + (text or ""))[-OUTPUT_LIMIT:]
+
+
+def _finish(job: dict, **fields) -> None:
+    with JOB_LOCK:
+        job.update(status="done", **fields)
+
+
+def _run_once(job: dict, argv: list, timeout: int) -> tuple:
+    """عملية MTKClient واحدة بمخرجات مباشرة في الـjob. بيرجّع (ok, returncode, error)."""
+    try:
+        proc = subprocess.Popen(argv, cwd=str(TOOLS_DIR), stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                                errors="replace", bufsize=1)
+    except OSError as exc:
+        return False, None, f"تعذّر تشغيل MTKClient: {exc}"
+    killer = threading.Timer(timeout, proc.kill)
+    killer.daemon = True
+    killer.start()
+    timed_out = False
+    try:
+        for line in proc.stdout:
+            _append(job, line)
+        proc.wait()
+    finally:
+        timed_out = not killer.is_alive() and proc.returncode not in (0, None)
+        killer.cancel()
+    rc = proc.returncode
+    if rc == 0:
+        return True, 0, ""
+    if timed_out:
+        return False, rc, f"المحاولة اتأخرت أكتر من {timeout // 60} دقيقة — اتقطعت."
+    return False, rc, ""
+
+
+def _worker(job: dict, serial: str, attempt_timeout: int) -> None:
+    started = local_time.now()
+    info = status()
+    if not info["ready"]:
+        _finish(job, ok=False, error=info["message"])
+        return
+    dump_dir = ""
+    if job["command"] == "rl":
+        path = dump_dir_for(serial, started)
+        try:
+            path.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            _finish(job, ok=False, error=f"مقدرتش أعمل مجلد الـdump: {exc}")
+            return
+        dump_dir = str(path)
+    try:
+        args = _guard(read_command(job["command"], dump_dir))
+    except ValueError as exc:
+        _finish(job, ok=False, error=str(exc))
+        return
+
+    argv = list(info["python"]["argv"]) + [info["entry"]] + list(args)
+    with JOB_LOCK:
+        job["dump_dir"] = dump_dir
+    _append(job, "$ " + " ".join(argv) + "\n")
+    last_error = ""
+    for attempt in range(1, job["attempts"] + 1):
+        with JOB_LOCK:
+            job["attempt"] = attempt
+        _append(job, f"\n--- محاولة {attempt} من {job['attempts']} ---\n")
+        ok, rc, err = _run_once(job, argv, attempt_timeout)
+        if ok:
+            _finish(job, ok=True, returncode=rc,
+                    seconds=round((local_time.now() - started).total_seconds(), 1))
+            return
+        last_error = err
+        if attempt < job["attempts"]:
+            _append(job, "\nالجهاز مش مستقر — بستنى ٣ ثواني وأعيد المحاولة…\n")
+            time.sleep(3)
+    _finish(job, ok=False, returncode=None, error=last_error or "فشل الاتصال بالجهاز",
+            seconds=round((local_time.now() - started).total_seconds(), 1))
+
+
+def start(command: str, serial: str = "", attempts: int = DEFAULT_ATTEMPTS,
+          attempt_timeout: int = ATTEMPT_TIMEOUT) -> str:
+    """يبدأ عملية MTKClient في الخلفية ويرجّع معرّف المهمة."""
+    name = (command or "").strip()
+    if name not in ALLOWED_READ:
+        raise ValueError(f"أمر غير مسموح (قراءة بس): {name or '(فاضي)'}")
+    job = _new_job(name, max(1, int(attempts or 1)))
+    threading.Thread(target=_worker, args=(job, serial, int(attempt_timeout)),
+                     daemon=True).start()
+    return job["id"]
 
 
 def run(command: str, serial: str = "", timeout: int = 900) -> dict:

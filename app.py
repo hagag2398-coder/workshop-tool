@@ -52,7 +52,7 @@ from templates_data import FAULT_TEMPLATES
 
 BASE = Path(__file__).resolve().parent
 LOG_FILE = Path(os.environ.get("WORKSHOP_LOG_FILE") or (BASE / "logs" / "evidence-log.jsonl"))
-VERSION = "0.35.3"
+VERSION = "0.35.4"
 TYPED_CONFIRMATION = "أؤكد"
 # قد إيه بنستنى بعد أمر إعادة التشغيل قبل ما نقرا الحالة تاني
 MODE_WAIT_SECONDS = 1.5
@@ -675,6 +675,29 @@ def ios_recovery() -> dict:
     else:
         out["error"] = text or result.get("error") or "الأمر فشل."
     return out
+
+
+def mtk_start(payload: dict) -> dict:
+    """يبدأ تشغيل MTKClient في الخلفية (مخرجات حية + إعادة محاولة) ويرجّع معرّف المهمة."""
+    serial = ""
+    try:
+        devices = store.load_devices()
+        if devices:
+            serial = str(devices[-1].get("serial_partial", "") or "")
+    except Exception:
+        serial = ""
+    command = str(payload.get("command", ""))
+    try:
+        job_id = mtkclient_tool.start(command, serial=serial)
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
+    log_event("mtk-start", {"command": command, "job": job_id,
+                            "at": datetime.now().isoformat(timespec="seconds")})
+    return {"ok": True, "job_id": job_id}
+
+
+def mtk_progress(job_id: str) -> dict:
+    return mtkclient_tool.job_state(job_id)
 
 
 def mtk_run(command: str) -> dict:
@@ -1309,6 +1332,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(pymd3_tool.status())
         if path == "/api/samloader/status":
             return self._json(samloader_tool.status())
+        if path == "/api/mtk/progress":
+            return self._json(mtk_progress((query.get("id") or [""])[0]))
         if path == "/api/spd/status":
             return self._json(spd_tool.status())
         if path == "/api/edl/status":
@@ -1423,7 +1448,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/mtk/status":
             return self._json(mtkclient_tool.status())
         if path == "/api/mtk/run":
-            return self._json(mtk_run(str(payload.get("command", ""))))
+            return self._json(mtk_start(payload))
         if path == "/api/tools/open":
             return self._json(open_tools_folder(str(payload.get("target", "tools"))))
         if path == "/api/ios/state":
