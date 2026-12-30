@@ -1,4 +1,4 @@
-"""اختبارات v0.26: ثلاث حاجات مدموجة من نسخة محمد التانية.
+"""اختبارات v0.26: ثلاث حاجات مدموجة من نسخة الفني التانية.
 
 1. علامات الأقسام بين تنصيص — بدونها `echo ###PROPS` بيطبع سطر فاضي (الـ# تعليق في sh)
    والأمر المجمّع بيفشل دايمًا.
@@ -77,13 +77,17 @@ class LivePillTests(unittest.TestCase):
         self.assertIn("setInterval(loadAdb, 8000)", INDEX)
 
     def test_pill_follows_adb_state(self):
-        block = INDEX.split("async function loadAdb(){")[1].split("}")[0]
-        self.assertIn("home-pill", block)
-        self.assertIn("ADB متصل", block)
+        # الشريط العلوي بيتكتب من دالة واحدة (setHomePill) وبتقرا حالة ADB
+        load = INDEX.split("async function loadAdb(){")[1].split("\n}")[0]
+        self.assertIn("setHomePill(r)", load)
+        pill = INDEX.split("function adbPill(info){")[1].split("function setHomePill")[0]
+        self.assertIn("ADB متصل", pill)
+        setter = INDEX.split("function setHomePill(info){")[1].split("\n}")[0]
+        self.assertIn("home-pill", setter)
 
     def test_read_does_not_hide_a_connected_adb(self):
         # في فرع الفشل الشريط بيقرا حالة ADB مش نتيجة القراءة
-        self.assertIn("r.adb && r.adb.connected", INDEX)
+        self.assertIn("setHomePill(r.adb || {})", INDEX)
 
 
 class FallbackAndStepsTests(unittest.TestCase):

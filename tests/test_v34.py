@@ -291,8 +291,8 @@ class UiTests(unittest.TestCase):
         self.assertIn("ما بينزّلش", INDEX)
 
     def test_version(self):
-        self.assertEqual(app.VERSION, "0.35.4")
-        self.assertIn("v0.35.4", INDEX)
+        self.assertEqual(app.VERSION, "0.35.5")
+        self.assertIn("v0.35.5", INDEX)
 
 
 if __name__ == "__main__":

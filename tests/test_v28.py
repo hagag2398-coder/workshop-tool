@@ -1,6 +1,6 @@
 """اختبارات v0.24: القراءة من ADB مباشرة + سبب حقيقي لما ترجع فاضية.
 
-الحالة على جهاز محمد: ADB متصل (السيريال ظاهر)، ودوس «اقرأ الجهاز» بيرجع مفيش كروت
+الحالة على جهاز الفني: ADB متصل (السيريال ظاهر)، ودوس «اقرأ الجهاز» بيرجع مفيش كروت
 والشريط العلوي بيقول «مفيش اتصال». المطلوب: القراءة تبدأ من ADB، والشريط يعكس ADB،
 ولو فشلت القراءة يظهر كود الخروج وأول ٣ أسطر stderr.
 """
@@ -133,8 +133,9 @@ class ReadFromAdbTests(unittest.TestCase):
 
 class UiTests(unittest.TestCase):
     def test_pill_uses_adb_state(self):
+        # v0.35.5: الشريط العلوي بيتكتب من setHomePill بحالة ADB نفسها
         self.assertIn("ADB متصل", INDEX)
-        self.assertIn("r.adb && r.adb.connected", INDEX)
+        self.assertIn("setHomePill(r.adb || {})", INDEX)
 
     def test_read_steps_are_shown(self):
         self.assertIn("أوامر القراءة", INDEX)
