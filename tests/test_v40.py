@@ -190,7 +190,7 @@ class StatusMessageTests(unittest.TestCase):
 
 class VersionTests(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(app.VERSION, "0.35.3")
+        self.assertEqual(app.VERSION, "0.35.4")
 
 
 if __name__ == "__main__":

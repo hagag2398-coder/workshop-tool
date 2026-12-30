@@ -21,7 +21,8 @@ TMP = tempfile.mkdtemp(prefix="workshop-test-v31-")
 os.environ["WORKSHOP_DATA_DIR"] = TMP
 os.environ.setdefault("WORKSHOP_LOG_FILE", os.path.join(TMP, "log.jsonl"))
 
-import device_modes  # noqa: E402
+import device_modes
+import mtkclient_tool  # noqa: E402
 import ios_modes  # noqa: E402
 import app  # noqa: E402
 
@@ -69,15 +70,19 @@ class ModeCommandTests(unittest.TestCase):
                 self.assertNotIn(bad, joined, f"{mode}: {bad}")
             self.assertNotIn("adb", args, mode)
 
-    def test_the_five_modes_he_asked_for(self):
-        for mode in ("download", "recovery", "bootloader", "edl", "mtk"):
+    def test_the_modes_he_asked_for(self):
+        for mode in ("download", "recovery", "bootloader", "edl"):
             self.assertIn(mode, device_modes.MODES)
         self.assertEqual(device_modes.mode_command("download"), ("reboot", "download"))
         self.assertEqual(device_modes.mode_command("recovery"), ("reboot", "recovery"))
         self.assertEqual(device_modes.mode_command("bootloader"), ("reboot", "bootloader"))
         self.assertEqual(device_modes.mode_command("edl"), ("reboot", "edl"))
-        # MTK بيجرّب edl الأول زي ما محمد طلب
-        self.assertEqual(device_modes.mode_command("mtk"), ("reboot", "edl"))
+
+    def test_mtk_mode_is_gone(self):
+        """v0.35.4: وضع MTK اتشال — `adb reboot edl` على MTK مجرد reboot ومش بيوصّل BROM."""
+        self.assertNotIn("mtk", device_modes.MODES)
+        with self.assertRaises(ValueError):
+            device_modes.mode_command("mtk")
 
     def test_unknown_mode_refused(self):
         for bad in ("", "wipe", "flash", "recovery; rm -rf /"):
@@ -129,18 +134,11 @@ class RunTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertIn("test points", result["error"])
 
-    def test_mtk_failure_gives_manual_steps(self):
-        fail = {"ok": False, "stdout": "", "stderr": "error: closed", "returncode": 1, "error": ""}
-        p1, p2, p3 = _patch(fail, statuses=[CONNECTED])
-        with p1, p2, p3:
-            result = app.device_mode("mtk")
-        self.assertFalse(result["ok"])
-        self.assertTrue(result["steps"])
-        joined = " ".join(result["steps"])
-        for needle in ("زرار الصوت", "Preloader", "USB"):
+    def test_mtk_manual_steps_live_in_the_mtk_card(self):
+        """خطوات إدخال البورت اليدوية انتقلت لكارت MTKClient بعد ما اتشال وضع MTK."""
+        joined = " ".join(mtkclient_tool.INSTALL_STEPS)
+        for needle in ("BROM", "Preloader", "tools/mtkclient"):
             self.assertIn(needle, joined)
-        self.assertIn("MTKClient", result["limits"])
-        self.assertIn("closed", result["output"])
 
     def test_failure_reports_exit_code_and_stderr(self):
         fail = {"ok": False, "stdout": "", "stderr": "error: no devices/emulators found",
@@ -352,11 +350,12 @@ class IosTests(unittest.TestCase):
 
 
 class UiTests(unittest.TestCase):
-    def test_section_exists_with_five_buttons(self):
+    def test_section_exists_with_its_buttons(self):
         self.assertIn('id="sec-modes"', INDEX)
         self.assertIn('data-sec="sec-modes"', INDEX)
-        for mode in ("download", "recovery", "bootloader", "edl", "mtk"):
+        for mode in ("download", "recovery", "bootloader", "edl"):
             self.assertIn("modeAsk('%s')" % mode, INDEX)
+        self.assertNotIn("modeAsk('mtk')", INDEX)
 
     def test_confirmation_before_every_mode(self):
         self.assertIn("MODE_CONFIRM", INDEX)
