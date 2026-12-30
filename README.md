@@ -6,7 +6,7 @@
 An Arabic-first desktop tool for phone repair technicians: read the device, diagnose,
 clean up, and log every step — **fully local, no network connection at all**.
 
-- الإصدار / Version: **0.35.5**
+- الإصدار / Version: **0.36.0**
 - الترخيص / License: **GNU GPL v3** (انظر `LICENSE`)
 - Copyright (C) 2026 Mohamed Hagag
 

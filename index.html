@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أداة الورشة الموحدة v0.35.5</title>
+<title>أداة الورشة الموحدة v0.36</title>
 <style>
+
 
 :root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--warn:#fbbf24;--ok:#34d399;--bad:#f87171;--line:#334155}
 *{box-sizing:border-box}
@@ -199,33 +200,259 @@ button{font:inherit}
 .btn.ghost{background:transparent}
 .btn.small{padding:6px 12px; font-size:12.5px}
 
+
+/* ================= v0.36 — الواجهة الجديدة ================= */
+/* العمود الأيمن: التنقّل · الوسط: الشاشات · الشمال: اللوج الحالي */
+
+body{overflow:hidden}
+
+/* ---------- الشريط العلوي ---------- */
+.top{
+  display:flex; align-items:center; gap:14px; padding:10px 16px;
+  background:var(--panel); border-bottom:1px solid var(--line);
+  height:60px; box-sizing:border-box;
+}
+.top .brand2{display:flex; align-items:center; gap:9px; min-width:190px}
+.top .logo{
+  width:34px; height:34px; border-radius:10px; display:grid; place-items:center;
+  background:linear-gradient(180deg,#0ea5e9,#0369a1); color:#fff; font-weight:800; font-size:17px;
+}
+.top .brand2 b{font-size:15px; display:block; line-height:1.2}
+.top .brand2 .tiny{color:var(--muted); font-size:11px; line-height:1.3}
+.caps{display:flex; gap:8px; flex:1 1 auto; flex-wrap:wrap}
+.cap{
+  display:flex; align-items:center; gap:7px; cursor:pointer;
+  background:#0d182a; border:1px solid var(--line); color:var(--text);
+  border-radius:10px; padding:6px 11px; font-size:12.5px; font-family:inherit;
+}
+.cap:hover{border-color:#2f4a6b}
+.cap span{color:var(--muted)}
+.cap b{font-size:13px; color:var(--accent)}
+.cap.warn b{color:var(--warn)}
+.cap.ok b{color:var(--ok)}
+.topdev{
+  display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted);
+  border:1px solid var(--line); border-radius:999px; padding:5px 12px; max-width:280px;
+}
+.topdev.ok{color:var(--ok); border-color:#1c5a44}
+.topdev.warn{color:var(--warn); border-color:#5c4a12}
+.topdev.bad{color:var(--bad); border-color:#6b2230}
+.topdev .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+
+/* ---------- الهيكل: 3 أعمدة ---------- */
+.shell{
+  display:grid; grid-template-columns:236px minmax(0,1fr) 300px;
+  height:calc(100vh - 60px); min-height:0; overflow:hidden;
+}
+.side{
+  background:var(--panel); border-inline-start:1px solid var(--line);
+  padding:12px 10px; overflow:auto; height:100%; position:static;
+}
+.side .brand{display:flex; align-items:center; gap:8px; margin:0 6px 12px}
+.side .brand b{font-size:14px}
+.side .brand .badge{font-size:11px}
+
+/* قائمة التنقّل */
+.nav{display:flex; flex-direction:column; gap:3px}
+.nav a{
+  display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--text);
+  border:1px solid transparent; border-radius:9px; padding:8px 10px; font-size:13.5px;
+}
+.nav a small{color:var(--muted); font-size:11px; margin-inline-start:auto}
+.nav a:hover{background:#16233a}
+.nav a.active{background:#0e2a3d; border-color:#1d4a63; color:#fff}
+.nav a.active small{color:var(--accent)}
+.nav .dot{width:7px; height:7px; border-radius:50%; background:#3b4d68; flex:0 0 auto}
+.nav a.active .dot{background:var(--accent)}
+.nav .sec{color:var(--muted); font-size:11px; margin:12px 8px 3px}
+.nav .sub{display:flex; flex-direction:column; gap:2px; margin:2px 0 6px 0; padding-inline-start:16px; border-inline-start:1px solid var(--line)}
+.nav .sub a{padding:6px 8px; font-size:12.5px; color:#c3d3e8}
+.nav .sub a.active{background:#12293c}
+
+/* ---------- العمود الأوسط ---------- */
+.shell > .work{
+  overflow:auto; padding:0 16px 30px; max-width:none; margin:0;
+  display:flex; flex-direction:column; gap:14px; min-width:0;
+}
+.shell > .work > #screens{display:flex; flex-direction:column; gap:14px; padding-top:14px}
+#screens > section{display:flex; flex-direction:column; gap:14px}
+#screens > section[hidden]{display:none}
+.topbar{margin:0}
+
+/* ---------- بطاقة الجهاز ---------- */
+.devcard{
+  position:sticky; top:0; z-index:6;
+  background:linear-gradient(180deg,#132238,#111c2e);
+  border:1px solid var(--line); border-radius:14px; padding:12px 14px;
+  box-shadow:0 6px 18px rgba(0,0,0,.25);
+}
+.devhead{display:flex; align-items:flex-start; gap:12px; justify-content:space-between; flex-wrap:wrap}
+.devname{font-size:17px; font-weight:700}
+.devsub{color:var(--muted); font-size:12px}
+.devchips{display:flex; gap:6px; flex-wrap:wrap}
+.devgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin-top:10px}
+.devcard .cell{background:#0d182a; border:1px solid var(--line); border-radius:9px; padding:6px 10px}
+.devcard .cell span{display:block; color:var(--muted); font-size:11px}
+.devcard .cell b{font-size:13px}
+.devacts{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+
+/* ---------- شرائح الحالة: كلمة + لون ---------- */
+.st{display:inline-flex; align-items:center; gap:5px; border-radius:999px; padding:2px 10px;
+    font-size:11.5px; border:1px solid var(--line); background:#0d182a; color:var(--muted); white-space:nowrap}
+.st::before{content:""; width:6px; height:6px; border-radius:50%; background:currentColor}
+.st-ok{color:#6ee7b7; border-color:#1c5a44; background:#0c2a22}
+.st-warn{color:#fcd34d; border-color:#5c4a12; background:#2a2410}
+.st-bad{color:#fca5a5; border-color:#6b2230; background:#2a1218}
+.st-run{color:#7dd3fc; border-color:#155e75; background:#0b2735}
+.st-read{color:#a5b4fc; border-color:#3b3f7a; background:#151a3a}
+.st-danger{color:#fda4af; border-color:#7f1d1d; background:#2b1113}
+.st-idle{color:var(--muted)}
+
+/* ---------- العمود الأيسر: اللوج ---------- */
+.logcol{
+  background:var(--panel); border-inline-end:1px solid var(--line);
+  display:flex; flex-direction:column; height:100%; min-height:0;
+}
+.loghead{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-bottom:1px solid var(--line)}
+.loghead b{font-size:13px}
+.loglist{flex:1 1 auto; overflow:hidden; overflow-anchor:none; padding:8px 10px; display:flex; flex-direction:column; gap:6px}
+.logrow{border:1px solid var(--line); border-radius:9px; padding:6px 9px; background:#0d182a; font-size:11.5px}
+.logrow .lt{display:flex; align-items:center; gap:6px; justify-content:space-between}
+.logrow .lm{color:#d6e2f3; margin-top:2px; word-break:break-word}
+.logrow .lw{color:var(--muted); font-size:11px}
+.logfoot{border-top:1px solid var(--line); padding:8px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px}
+.logfoot .link{color:var(--accent); cursor:pointer; font-size:12px; text-decoration:none}
+.logcol.busy .loghead .st{animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* ---------- جداول ---------- */
+table.tbl{width:100%; border-collapse:collapse; font-size:12.5px}
+table.tbl th, table.tbl td{padding:7px 9px; text-align:start; border-bottom:1px solid var(--line); vertical-align:middle}
+table.tbl th{color:var(--muted); font-weight:600; font-size:11.5px; white-space:nowrap}
+table.tbl tbody tr:hover{background:#132238}
+table.tbl td.num{color:var(--muted); font-size:11.5px; width:34px}
+table.tbl .mono{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11.5px; direction:ltr}
+.tblwrap{overflow:auto; max-height:none}
+.row.between{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0}
+.row input[type=text], .row select{flex:1 1 160px; max-width:280px}
+
+/* ---------- شاشة القدرات (الرئيسية) ---------- */
+.capgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px}
+.capcard{background:#0d182a; border:1px solid var(--line); border-radius:12px; padding:10px 12px; cursor:pointer}
+.capcard:hover{border-color:#2f4a6b}
+.capcard b{display:block; font-size:13.5px}
+.capcard span{color:var(--muted); font-size:11.5px}
+.capcard .big{color:var(--accent); font-size:18px; font-weight:700}
+
+/* ---------- أزرار ---------- */
+.btn{
+  background:#16233a; color:var(--text); border:1px solid var(--line); border-radius:9px;
+  padding:7px 13px; font-size:12.5px; font-family:inherit; cursor:pointer;
+}
+.btn:hover{border-color:#2f4a6b}
+.btn.primary{background:var(--accent); color:#062b3d; border-color:var(--accent); font-weight:700}
+.btn.ghost{background:transparent}
+.btn.small{padding:5px 10px; font-size:12px}
+.btn.danger{border-color:#7f1d1d; color:#fda4af; background:#2b1113}
+
+/* ---------- تذييل ---------- */
+.foot{
+  position:fixed; inset-inline:0; bottom:0; height:26px; display:flex; align-items:center; justify-content:center;
+  gap:10px; font-size:11px; color:var(--muted); background:#0a1220; border-top:1px solid var(--line); z-index:8;
+}
+.shell{padding-bottom:0}
+
+
+/* ---------- تظبيطات v0.36 ---------- */
+.shell{height:calc(100vh - 86px)}
+.devcard.compact{padding:8px 12px}
+.devcard.compact .devgrid{display:none}
+.devcard.compact .devsub{display:none}
+.devcard.compact .devname{font-size:14.5px}
+.devcard.compact .devacts{margin-top:7px}
+.devcard.compact .devacts .btn{padding:5px 11px; font-size:12px}
+#screens > section{min-width:0}
+.devcard.on-home .devacts{display:none}
+table.tbl .msg{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:330px}
+table.tbl .narrow{width:1%; white-space:nowrap}
+table.tbl td.mono.narrow{min-width:66px; width:66px; text-align:center}
+table.tbl .res{max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.row select{flex:0 1 auto; max-width:190px}
+.row input[type=text]{flex:1 1 220px; max-width:320px}
 </style>
 </head>
 <body>
+<header class="top">
+  <div class="brand2">
+    <span class="logo">9</span>
+    <div><b>أداة الورشة</b> <span class="badge">v0.36</span><div class="tiny">بدون إنترنت · قراءة فقط</div></div>
+  </div>
+  <div class="caps" id="caps">
+    <button class="cap" onclick="gotoSection('sec-ops')"><span>أدوات مكتشفة</span><b id="cap-tools">—</b></button>
+    <button class="cap" onclick="gotoSection('sec-drivers')"><span>درايفرات ناقصة</span><b id="cap-drivers">—</b></button>
+    <button class="cap" onclick="gotoSection('sec-modes')"><span>أوضاع الجهاز</span><b id="cap-modes">4</b></button>
+    <button class="cap" onclick="gotoSection('sec-ads')"><span>فحص الإعلانات</span><b id="cap-ads">—</b></button>
+  </div>
+  <div class="topdev" id="top-dev"><span class="dot"></span> جارٍ فحص الاتصال…</div>
+</header>
+
 <div class="shell">
   <div class="side">
-  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.35.5</span></div>
-  <div class="nav">
-    <a data-sec="sec-home"><span class="dot"></span> قراءة الجهاز</a>
-    <div class="sec">أقسام حسب النوع</div>
-    <a data-sec="sec-samsung"><span class="dot"></span> سامسونج</a>
-    <a data-sec="sec-xiaomi"><span class="dot"></span> شاومي</a>
-    <a data-sec="sec-qualcomm"><span class="dot"></span> كوالكوم</a>
-    <a data-sec="sec-mediatek"><span class="dot"></span> ميديا تيك</a>
-    <a data-sec="sec-iphone"><span class="dot"></span> آيفون</a>
-    <div class="sec">شغل الورشة</div>
-    <a data-sec="sec-modes"><span class="dot"></span> أوضاع الجهاز</a>
-    <a data-sec="sec-ads"><span class="dot"></span> الإعلانات المشبوهة</a>
-    <a data-sec="sec-diagnose"><span class="dot"></span> التشخيص</a>
-    <a data-sec="sec-drivers"><span class="dot"></span> الدرايفرات</a>
-    <a data-sec="sec-devices"><span class="dot"></span> سجل الأجهزة</a>
-    <a data-sec="sec-log"><span class="dot"></span> السجل</a>
-    <a data-sec="sec-advanced"><span class="dot"></span> تنفيذ متقدم</a>
+    <div class="nav" id="main-nav">
+      <a data-sec="sec-home" class="active"><span class="dot"></span> الرئيسية والاتصال</a>
+      <a data-sec="sec-diagnose"><span class="dot"></span> فحص الجهاز</a>
+      <a data-sec="sec-parts"><span class="dot"></span> البارتيشنات <small id="nav-parts-count">—</small></a>
+      <div class="sec">الأدوات</div>
+      <a data-sec="sec-ops"><span class="dot"></span> كل الأدوات <small id="nav-tools-count">—</small></a>
+      <div class="sub">
+        <a data-sec="sec-mtk">MTKClient — BROM</a>
+        <a data-sec="sec-edl">edl — Qualcomm</a>
+        <a data-sec="sec-spd">spd_dump — Spreadtrum</a>
+        <a data-sec="sec-samsung">samloader — سامسونج</a>
+        <a data-sec="sec-iphone">pymobiledevice3 — آيفون</a>
+        <a data-sec="sec-xiaomi">أدوات شاومي</a>
+        <a data-sec="sec-qualcomm">أدوات كوالكوم</a>
+        <a data-sec="sec-mediatek">أدوات ميديا تيك</a>
+        <a data-sec="sec-advanced">تنفيذ متقدم</a>
+      </div>
+      <div class="sec">الورشة</div>
+      <a data-sec="sec-modes"><span class="dot"></span> أوضاع الجهاز <small>4</small></a>
+      <a data-sec="sec-ads"><span class="dot"></span> فحص الإعلانات <small id="nav-ads-count">—</small></a>
+      <a data-sec="sec-drivers"><span class="dot"></span> الدرايفرات <small id="nav-drv-count">—</small></a>
+      <a data-sec="sec-devices"><span class="dot"></span> الأجهزة المسجلة <small id="nav-dev-count">—</small></a>
+      <a data-sec="sec-log"><span class="dot"></span> السجل والتقارير <small id="nav-log-count">—</small></a>
+    </div>
   </div>
-</div>
-  <main class="work">
 
-    <section id="sec-home">
+  <main class="work">
+    <div class="devcard" id="dev-card">
+      <div class="devhead">
+        <div>
+          <div class="devname" id="dev-model">مفيش جهاز متصل</div>
+          <div class="devsub" id="dev-sub">وصّل الكابل وفعّل تصحيح USB، وبعدها دوس «اقرا الجهاز».</div>
+        </div>
+        <div class="devchips">
+          <span class="st st-idle" id="dev-state">الحالة: —</span>
+          <span class="st st-idle" id="dev-mode">الوضع: —</span>
+        </div>
+      </div>
+      <div class="devgrid">
+        <div class="cell"><span>السيريال</span><b id="dev-serial" dir="ltr">—</b></div>
+        <div class="cell"><span>البورت / الوضع</span><b id="dev-port" dir="ltr">—</b></div>
+        <div class="cell"><span>البطارية</span><b id="dev-batt">—</b></div>
+        <div class="cell"><span>التخزين</span><b id="dev-storage">—</b></div>
+        <div class="cell"><span>الشبكة</span><b id="dev-net">—</b></div>
+        <div class="cell"><span>آخر قراءة</span><b id="dev-last">—</b></div>
+      </div>
+      <div class="devacts">
+        <button class="btn primary" onclick="connectDevice()">اقرا الجهاز</button>
+        <button class="btn" onclick="gotoSection('sec-devices')">تقرير للعميل</button>
+        <button class="btn ghost" onclick="loadAdb()">أعد فحص الاتصال</button>
+      </div>
+    </div>
+
+    <div id="screens">
+<section id="sec-home">
       <div class="topbar">
         <h1>قراءة الجهاز</h1>
         <span class="pill" id="home-pill">الاتصال: <b>—</b></span>
@@ -395,9 +622,7 @@ button{font:inherit}
   <div id="mod-iphone"></div>
 </section>
 
-    <section id="sec-modes" hidden>
-      <div class="topbar"><h1>أوضاع الجهاز</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
-      <div class="card">
+    <section id="sec-modes" hidden><div class="card">
         <p class="muted">إعادة تشغيل الجهاز لوضع مختلف. <b>إعادة تشغيل بس</b> — مفيش مسح ولا فلاش ولا أي كتابة على الجهاز.</p>
         <div class="row">
           <button class="btn" onclick="modeAsk('download')">وضع الداونلود (Odin)</button>
@@ -416,8 +641,10 @@ button{font:inherit}
         <p class="muted small" id="modes-line"></p>
         <div id="mode-confirm"></div>
         <p id="mode-result" class="muted"></p>
-      </div>
-      <div class="card">
+      </div></section>
+      <section id="sec-spd" hidden>
+        <div class="topbar"><h1>Spreadtrum / Unisoc — spd_dump</h1><span class="st st-read">قراءة فقط</span></div>
+<div class="card">
         <h3>Spreadtrum / Unisoc — SPD (spd_dump)</h3>
         <p class="muted">spd_dump (spreadtrum_flash) أداة خارجية في <span dir="ltr">tools/spreadtrum</span> —
           بنشغّلها كعملية منفصلة، مفيش كود منقول. <b>قراءة بس</b>: r / read_part / read_parts.
@@ -451,7 +678,10 @@ button{font:inherit}
         <div id="spd-steps"></div>
         <pre id="spd-out" class="muted" dir="ltr"></pre>
       </div>
-      <div class="card">
+      </section>
+      <section id="sec-edl" hidden>
+        <div class="topbar"><h1>Qualcomm — edl</h1><span class="st st-read">قراءة فقط</span></div>
+<div class="card">
         <h3>Qualcomm — EDL (edl)</h3>
         <p class="muted">edl (bkerler) أداة خارجية في <span dir="ltr">tools/edl</span> —
           بنشغّلها كعملية منفصلة، مفيش كود منقول. <b>قراءة بس</b>: printgpt / gpt / r / rl.
@@ -470,7 +700,10 @@ button{font:inherit}
         <div id="edl-steps"></div>
         <pre id="edl-out" class="muted" dir="ltr"></pre>
       </div>
-      <div class="card">
+      </section>
+      <section id="sec-mtk" hidden>
+        <div class="topbar"><h1>MediaTek — MTKClient</h1><span class="st st-read">قراءة فقط</span></div>
+<div class="card">
         <h3>MTK — BROM (MTKClient)</h3>
         <p class="muted">MTKClient بيشتغل كأداة خارجية في <span dir="ltr">tools/mtkclient</span> —
           إحنا بنشغّله كعملية منفصلة، ومش بنسحب كوده جوه البرنامج. <b>قراءة بس</b>: جدول البارتيشنات
@@ -489,7 +722,10 @@ button{font:inherit}
         <div id="mtk-steps"></div>
         <pre id="mtk-out" class="muted" dir="ltr" hidden></pre>
       </div>
-      <div class="card">
+      </section>
+      <section id="sec-ios" hidden>
+        <div class="topbar"><h1>آيفون — libimobiledevice</h1><span class="st st-read">قراءة فقط</span></div>
+<div class="card">
         <h3>الآيفون</h3>
         <p class="muted">قراءة الوضع وإدخال Recovery بس — مفيش restore ولا مسح ولا فلاش.</p>
         <div class="row">
@@ -507,7 +743,7 @@ button{font:inherit}
         </div>
         <p class="warn small" id="dfu-warn"></p>
       </div>
-    </section>
+      </section>
 
     <section id="sec-ads" hidden>
       <div class="topbar"><h1>الإعلانات المشبوهة</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
@@ -621,7 +857,27 @@ button{font:inherit}
 
     <section id="sec-log" hidden>
       <div class="topbar"><h1>السجل</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
-      <div class="card"><button class="btn small" onclick="loadLog()">حدّث السجل</button><pre id="log">—</pre></div>
+      <div class="card">
+        <div class="row">
+          <input type="text" id="log-search" placeholder="ابحث في السجل" oninput="renderLogPage()">
+          <select id="log-filter" onchange="renderLogPage()">
+            <option value="all">كل الأنواع</option>
+            <option value="read">قراءة</option>
+            <option value="fail">فشل</option>
+            <option value="danger">خطير</option>
+          </select>
+          <button class="btn small" onclick="loadLog()">حدّث السجل</button>
+          <span class="muted small" id="log-total"></span>
+        </div>
+        <div id="log-table" class="tblwrap"></div>
+        <pre id="log" hidden>—</pre>
+      </div>
+      <div class="card">
+        <h3>تقارير العملاء</h3>
+        <p class="muted small">كل جهاز اتسجل في الورشة ليه تقرير/إيصال — من شاشة «الأجهزة المسجلة».</p>
+        <div id="log-devices" class="muted small">بيقرا الأجهزة…</div>
+        <div class="row"><button class="btn small" onclick="gotoSection('sec-devices')">افتح الأجهزة والتقارير</button></div>
+      </div>
     </section>
 
     <section id="sec-advanced" hidden>
@@ -654,9 +910,79 @@ button{font:inherit}
       </div>
     </section>
 
+  
+      <section id="sec-parts" hidden>
+        <div class="topbar">
+          <h1>البارتيشنات</h1>
+          <span class="st st-read">قراءة فقط</span>
+          <span class="muted small" id="parts-src">لسه ما قريتش جدول</span>
+        </div>
+        <div class="card">
+          <div class="row">
+            <button class="btn primary" onclick="mtkRun('printgpt')">اقرا القائمة — MTK printgpt</button>
+            <button class="btn" onclick="edlRun('gpt')">جدول GPT — edl</button>
+            <button class="btn" onclick="spdRun('read_parts')">قايمة الأقسام — spd_dump</button>
+            <button class="btn ghost" onclick="mtkRun('rl')">dump كامل — MTK rl</button>
+            <button class="btn ghost" onclick="mtkOpenFolder()">افتح مجلد الـdump</button>
+          </div>
+          <p class="note">القراءة بس — مفيش كتابة ولا مسح. الجدول بيتعمر من مخرجات أداة القراءة نفسها،
+            ولو الأداة رجّعت شكل مش مفهوم بتظهر المخرجات الخام تحت.</p>
+        </div>
+        <div class="card">
+          <div class="row between">
+            <b id="parts-count">مفيش جدول مقروء لسه</b>
+            <input type="text" id="parts-search" placeholder="ابحث باسم البارتيشن" oninput="renderParts()">
+          </div>
+          <div id="parts-table" class="tblwrap"></div>
+          <pre id="parts-raw" class="muted small" dir="ltr" hidden></pre>
+        </div>
+      </section>
+
+      <section id="sec-ops" hidden>
+        <div class="topbar">
+          <h1>الأدوات</h1>
+          <span class="muted small" id="ops-note">كل عملية سطر واحد: الاسم، الأداة، النوع، الحالة، آخر نتيجة، آخر تشغيل.</span>
+        </div>
+        <div class="card">
+          <div class="row">
+            <input type="text" id="ops-search" placeholder="ابحث باسم العملية أو الأداة" oninput="renderOps()">
+            <select id="ops-filter" onchange="renderOps()">
+              <option value="all">كل الأنواع</option>
+              <option value="read">قراءة فقط</option>
+              <option value="danger">خطير — بتأكيد</option>
+            </select>
+            <select id="ops-tool" onchange="renderOps()"><option value="all">كل الأدوات</option></select>
+            <button class="btn ghost" onclick="scanTools()">افحص الأدوات</button>
+          </div>
+          <div id="ops-table" class="tblwrap"></div>
+        </div>
+        <div class="card">
+          <h3>الدرايفرات</h3>
+          <div id="ops-drivers" class="muted small">بيقرا حالة الدرايفرات…</div>
+          <div class="row"><button class="btn small" onclick="gotoSection('sec-drivers')">افتح شاشة الدرايفرات</button></div>
+        </div>
+      </section>
+    </div>
   </main>
+
+  <aside class="logcol" id="log-col">
+    <div class="loghead"><b>السجل الحالي</b><span class="st st-idle" id="log-state">جاهز</span></div>
+    <div class="loglist" id="live-log"><div class="muted small">لسه ما فيش عمليات في الجلسة دي.</div></div>
+    <div class="logfoot">
+      <a class="link" onclick="gotoSection('sec-log')">افتح السجل الكامل</a>
+      <span class="muted small" id="live-log-count">0</span>
+    </div>
+  </aside>
 </div>
+
+<div class="foot">
+  <span>READ-ONLY</span><span>·</span>
+  <span>البرنامج بيقرأ بس — مفيش فلاش ولا مسح ولا كتابة على الجهاز</span><span>·</span>
+  <span id="foot-dev">مفيش جهاز</span>
+</div>
+
 <script>
+
 
 const $ = id => document.getElementById(id);
 const norm = s => String(s ?? '').replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 1776).trim().toLowerCase();
@@ -693,7 +1019,8 @@ function safeCall(name, fn){
 
 /* ------- الأقسام ------- */
 const SECTIONS = ['sec-home','sec-samsung','sec-xiaomi','sec-qualcomm','sec-mediatek','sec-iphone',
-                  'sec-modes','sec-ads','sec-diagnose','sec-drivers','sec-devices','sec-log','sec-advanced'];
+                  'sec-modes','sec-ads','sec-diagnose','sec-drivers','sec-devices','sec-log','sec-advanced',
+                  'sec-parts','sec-ops','sec-spd','sec-edl','sec-mtk','sec-ios'];
 function gotoSection(id){
   const link = document.querySelector('.nav a[data-sec="' + id + '"]');
   if (link) link.click();
@@ -2194,6 +2521,578 @@ status(); loadShop(); loadTemplates(); loadDevices(); loadLog(); loadModules(); 
 setInterval(loadAdb, 8000);
 const startSec = (location.hash || '').replace('#', '');
 if (SECTIONS.includes(startSec)) gotoSection(startSec); else gotoSection('sec-home');
+
+
+/* ================= v0.36: هيكل الواجهة الجديدة =================
+   - بطاقة جهاز ثابتة، لوحة لوج حيّة، عدّاد قدرات، جدول عمليات واحد.
+   - مفيش أي أمر جديد: كل زر بينادي نفس الدالة اللي كانت موجودة.
+*/
+
+const OPS_DEF = [
+  {id:'read',        name:'اقرا الجهاز',                  tool:'adb',            kind:'read',   run:"connectDevice()",        logs:['read']},
+  {id:'usb',         name:'اقرا من ويندوز (بدون ADB)',    tool:'windows',        kind:'read',   run:"readUsbOnly()",          logs:['usb-read']},
+  {id:'scan',        name:'افحص حالة الجهاز',             tool:'adb',            kind:'read',   run:"scan()",                 logs:['scan']},
+  {id:'repair',      name:'أصلح اتصال ADB',               tool:'adb',            kind:'fix',    run:"repairAdb()",            logs:['adb-repair']},
+  {id:'ads-scan',    name:'فحص الإعلانات المشبوهة',       tool:'adb',            kind:'read',   run:"scanAds()",              logs:['ads-scan']},
+  {id:'ads-icon',    name:'مخرجات فحص الأيقونات',         tool:'adb',            kind:'read',   run:"adsIconDebug()",         logs:['ads-step']},
+  {id:'mtk-printgpt',name:'اقرا البارتيشنات (printgpt)',  tool:'MTKClient',      kind:'read',   run:"mtkRun('printgpt')",     logs:['mtk-run']},
+  {id:'mtk-rl',      name:'dump كامل (rl)',               tool:'MTKClient',      kind:'read',   run:"mtkRun('rl')",           logs:['mtk-run']},
+  {id:'edl-printgpt',name:'اقرا البارتيشنات (printgpt)',  tool:'edl',            kind:'read',   run:"edlRun('printgpt')",     logs:['edl-run']},
+  {id:'edl-gpt',     name:'جدول GPT',                     tool:'edl',            kind:'read',   run:"edlRun('gpt')",          logs:['edl-run']},
+  {id:'edl-rl',      name:'dump كامل (rl)',               tool:'edl',            kind:'read',   run:"edlRun('rl')",           logs:['edl-run']},
+  {id:'spd-r',       name:'اقرا كل حاجة (r all)',         tool:'spd_dump',       kind:'read',   run:"spdRun('r')",            logs:['spd-run']},
+  {id:'spd-parts',   name:'قايمة الأقسام (read_parts)',   tool:'spd_dump',       kind:'read',   run:"spdRun('read_parts')",   logs:['spd-run']},
+  {id:'spd-part',    name:'اقرا بارتيشن (read_part)',     tool:'spd_dump',       kind:'read',   run:"spdRun('read_part')",    logs:['spd-run']},
+  {id:'sl-detect',   name:'اقرا الموديل والسيريال',       tool:'samloader',      kind:'read',   run:"slRun('detect')",        logs:['samloader-run']},
+  {id:'sl-pit',      name:'اقرا PIT (print-pit)',         tool:'samloader',      kind:'read',   run:"slRun('print-pit')",     logs:['samloader-run']},
+  {id:'sl-dumppit',  name:'نزّل PIT (dump-pit)',          tool:'samloader',      kind:'read',   run:"slRun('dump-pit')",      logs:['samloader-run']},
+  {id:'sl-md5',      name:'تحقق MD5',                     tool:'samloader',      kind:'read',   run:"slRun('verify-md5')",    logs:['samloader-run']},
+  {id:'p3-list',     name:'قايمة أجهزة الآيفون',          tool:'pymobiledevice3',kind:'read',   run:"p3Run('list')",          logs:['pymd3-run']},
+  {id:'p3-info',     name:'معلومات الآيفون',              tool:'pymobiledevice3',kind:'read',   run:"p3Run('info')",          logs:['pymd3-run']},
+  {id:'ios-state',   name:'اقرا وضع الآيفون',             tool:'libimobiledevice',kind:'read',  run:"iosState()",             logs:['ios-recovery']},
+  {id:'mode',        name:'تغيير وضع الجهاز (reboot)',    tool:'adb',            kind:'danger', go:'sec-modes',               logs:['device-mode']},
+  {id:'ads-off',     name:'تعطيل / حذف تطبيق',            tool:'adb',            kind:'danger', go:'sec-ads',                 logs:['ads-action','ads-remove']},
+  {id:'drv-install', name:'تسطيب درايفر (pnputil)',       tool:'windows',        kind:'danger', go:'sec-drivers',             logs:['driver-install']},
+  {id:'module-run',  name:'تنفيذ وحدة متقدمة',            tool:'وحدة',           kind:'danger', go:'sec-advanced',            logs:['module-run']},
+  {id:'restore',     name:'استرجاع نسخة احتياطية',        tool:'البرنامج',        kind:'danger', go:'sec-log',                 logs:['restore']}
+];
+
+const KIND_AR = {
+  'read':'قراءة','usb-read':'قراءة USB','scan':'فحص','adb-repair':'إصلاح اتصال',
+  'ads-scan':'فحص إعلانات','ads-step':'فحص إعلانات','ads-action':'تعطيل تطبيق','ads-remove':'حذف تطبيق',
+  'mtk-run':'MTKClient','mtk-start':'MTKClient','edl-run':'edl','spd-run':'spd_dump',
+  'samloader-run':'samloader','pymd3-run':'pymobiledevice3','ios-recovery':'ريكفري آيفون',
+  'device-mode':'وضع الجهاز','driver-install':'تسطيب درايفر','module-run':'وحدة متقدمة',
+  'open-tools':'فتح مجلد','restore':'استرجاع','backup':'نسخة احتياطية','export-csv':'تصدير CSV',
+  'report-view':'تقرير','device-added':'تسجيل جهاز','device-updated':'تعديل جهاز',
+  'device-deleted':'حذف جهاز','device-step':'خطوة جهاز','preview-blocked':'معاينة مرفوضة',
+  'preview-simulated':'معاينة','app-open':'فتح برنامج'
+};
+
+let OPS_LOG = [];
+let LAST_READ_AT = 0;
+let BUSY = 0;
+let PARTS = [];
+let PARTS_SRC = '';
+
+function fmtClock(iso){
+  try {
+    const d = new Date(iso);
+    return d.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit', hour12:false});
+  } catch (e) { return ''; }
+}
+
+function logSummary(e){
+  if (!e) return '';
+  const k = e.kind || '';
+  if (k === 'read') return e.ok ? ('اتقرا من ' + (e.mode || 'ADB')) : ('فشل — ' + (e.error || e.mode || ''));
+  if (k === 'usb-read') return e.ran ? ('أجهزة USB: ' + (e.total || 0)) : 'ما قدرش يقرا';
+  if (k === 'ads-scan') return e.ok
+    ? ('تطبيقات: ' + (e.apps || 0) + ' — مشبوه: ' + (e.suspicious || 0))
+    : ('ما فحصش — ' + (e.error || 'مفيش جهاز'));
+  if (k === 'mtk-run' || k === 'edl-run' || k === 'spd-run' || k === 'samloader-run' || k === 'pymd3-run')
+    return (e.command || '') + (e.ok ? ' — تم' : ' — فشل');
+  if (k === 'device-mode') return (e.label || e.mode || '') + (e.ok ? ' — تم' : ' — فشل');
+  if (k === 'ads-action' || k === 'ads-remove') return (e.action || '') + ' ' + (e.package || '') + (e.ok ? ' — تم' : ' — فشل');
+  if (k === 'driver-install') return (e.name || '') + (e.ok ? ' — تم' : ' — فشل');
+  if (k === 'scan') {
+    const st = {'tools-missing':'الأدوات ناقصة','no-adb':'مفيش ADB','no-device':'مفيش جهاز',
+                'device':'جهاز متصل','fastboot':'فاست بوت','usb':'من ويندوز'}[e.state] || e.state || '';
+    return 'الحالة: ' + st;
+  }
+  if (k === 'adb-repair') return e.ok ? ('اتصلح — بورت ' + (e.port || '')) : 'ما اتصحش';
+  if (k === 'device-added') return (e.model || '') + ' — اتسجل';
+  const bits = [];
+  Object.keys(e).forEach(key => {
+    if (['time','kind'].includes(key)) return;
+    const v = e[key];
+    if (v === null || v === undefined || v === '' || typeof v === 'object') return;
+    bits.push(key + ': ' + v);
+  });
+  return bits.slice(0, 3).join(' · ');
+}
+
+async function refreshLog(){
+  const r = await j('/api/log');
+  OPS_LOG = (r && r.entries ? r.entries : []).slice().reverse();
+  renderLiveLog();
+  renderOps();
+  const c = $('live-log-count'); if (c) c.textContent = String(OPS_LOG.length);
+  const n = $('nav-log-count'); if (n) n.textContent = String(OPS_LOG.length);
+}
+
+function renderLiveLog(){
+  const host = $('live-log');
+  if (!host) return;
+  if (!OPS_LOG.length){
+    host.innerHTML = '<div class="muted small">لسه ما فيش عمليات في الجلسة دي.</div>';
+    return;
+  }
+  host.innerHTML = OPS_LOG.slice(0, 30).map(e => {
+    const ok = (e.ok === undefined) ? '' : (e.ok ? 'st-ok' : 'st-bad');
+    const word = (e.ok === undefined) ? '' : (e.ok ? 'تم' : 'فشل');
+    return '<div class="logrow">' +
+      '<div class="lt"><span class="lw">' + esc(fmtClock(e.time)) + '</span>' +
+      '<span class="st st-idle">' + esc(KIND_AR[e.kind] || e.kind || '') + '</span>' +
+      (word ? '<span class="st ' + ok + '">' + word + '</span>' : '') + '</div>' +
+      '<div class="lm" dir="auto">' + esc(logSummary(e)) + '</div></div>';
+  }).join('');
+  host.scrollTop = 0;
+  setTimeout(function(){ host.scrollTop = 0; }, 0);
+}
+
+function setBusy(on){
+  const col = $('log-col'), st = $('log-state');
+  if (col) col.classList.toggle('busy', !!on);
+  if (st) {
+    st.className = 'st ' + (on ? 'st-run' : 'st-idle');
+    st.textContent = on ? 'بيشتغل…' : 'جاهز';
+  }
+}
+
+function lastFor(def){
+  for (const e of OPS_LOG){
+    if (def.logs.includes(e.kind)) return e;
+  }
+  return null;
+}
+
+function renderOps(){
+  const host = $('ops-table');
+  if (!host) return;
+  const q = norm(($('ops-search') || {}).value || '');
+  const kind = ($('ops-filter') || {}).value || 'all';
+  const toolSel = $('ops-tool');
+  if (toolSel && toolSel.options.length <= 1){
+    const tools = Array.from(new Set(OPS_DEF.map(o => o.tool)));
+    tools.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t; opt.textContent = t;
+      toolSel.appendChild(opt);
+    });
+  }
+  const tool = (toolSel || {}).value || 'all';
+  const rows = OPS_DEF.filter(o => {
+    if (kind !== 'all' && o.kind !== kind) return false;
+    if (tool !== 'all' && o.tool !== tool) return false;
+    if (q && !(norm(o.name).includes(q) || norm(o.tool).includes(q))) return false;
+    return true;
+  });
+  if (!rows.length){
+    host.innerHTML = '<p class="muted small">مفيش عملية مطابقة للبحث.</p>';
+    return;
+  }
+  const body = rows.map((o, i) => {
+    const e = lastFor(o);
+    const ok = e ? (e.ok === false ? 'st-bad' : 'st-ok') : 'st-idle';
+    const word = e ? (e.ok === false ? 'فشل' : 'تم') : 'لسه ما اشتغلش';
+    const kindChip = o.kind === 'danger'
+      ? '<span class="st st-danger">خطير — بتأكيد</span>'
+      : '<span class="st st-read">قراءة فقط</span>';
+    const action = o.kind === 'danger'
+      ? '<button class="btn small danger" onclick="gotoSection(\'' + o.go + '\')">افتح الشاشة</button>'
+      : '<button class="btn small" onclick="' + o.run + '">شغّل</button>';
+    return '<tr>' +
+      '<td class="num">' + (i + 1) + '</td>' +
+      '<td>' + esc(o.name) + '</td>' +
+      '<td class="mono">' + esc(o.tool) + '</td>' +
+      '<td class="narrow">' + kindChip + '</td>' +
+      '<td class="narrow"><span class="st ' + ok + '">' + word + '</span></td>' +
+      '<td class="muted small res">' + esc(e ? logSummary(e) : '—') + '</td>' +
+      '<td class="narrow">' + esc(e ? fmtClock(e.time) : '—') + '</td>' +
+      '<td class="narrow">' + action + '</td>' +
+    '</tr>';
+  }).join('');
+  host.innerHTML = '<table class="tbl"><thead><tr>' +
+    '<th>#</th><th>الاسم</th><th>الأداة</th><th>النوع</th><th>الحالة</th>' +
+    '<th>آخر نتيجة</th><th>آخر تشغيل</th><th>تنفيذ</th>' +
+    '</tr></thead><tbody>' + body + '</tbody></table>';
+}
+
+async function paintCaps(){
+  let tools = null, missing = null;
+  try {
+    const mods = await j('/api/modules');
+    const list = (mods && mods.modules) || [];
+    tools = list.filter(m => m.installed).length;
+    const total = list.length;
+    const el = $('cap-tools');
+    if (el) el.textContent = tools + '/' + total;
+    const nav = $('nav-tools-count'); if (nav) nav.textContent = String(tools);
+  } catch (e) {}
+  try {
+    const drv = await j('/api/drivers');
+    missing = (drv && drv.problems ? drv.problems.length : 0);
+    const el = $('cap-drivers');
+    if (el) { el.textContent = String(missing); el.parentElement.classList.toggle('warn', missing > 0); }
+    const nav = $('nav-drv-count'); if (nav) nav.textContent = String(missing);
+    const box = $('ops-drivers');
+    if (box){
+      const okOnes = (drv && drv.groups ? drv.groups.filter(g => g.ok).length : 0);
+      box.innerHTML = 'أجهزة عليها درايفر ناقص: <b>' + missing + '</b> · ' +
+        'درايفرات جاهزة في المجلد: <b>' + okOnes + '</b>' +
+        (drv && drv.drivers_dir ? ' · <span dir="ltr">' + esc(drv.drivers_dir) + '</span>' : '');
+    }
+  } catch (e) {}
+  const lastAds = OPS_LOG.find(e => e.kind === 'ads-scan');
+  const adsEl = $('cap-ads');
+  if (adsEl){
+    if (lastAds) { adsEl.textContent = (lastAds.apps || 0) + ' تطبيق'; }
+    else { adsEl.textContent = 'لسه ما فحصش'; }
+  }
+  const navAds = $('nav-ads-count'); if (navAds) navAds.textContent = lastAds ? String(lastAds.apps || 0) : '—';
+  try {
+    const dev = await j('/api/devices');
+    const n = (dev && dev.devices ? dev.devices.length : 0);
+    const nav = $('nav-dev-count'); if (nav) nav.textContent = String(n);
+  } catch (e) {}
+  const tpl = $('nav-tpl-count');
+  if (tpl && !tpl.textContent.trim()) tpl.textContent = '';
+}
+
+function rowValue(label){
+  const r = (typeof LAST_READ !== 'undefined') ? LAST_READ : null;
+  if (!r || !r.cards) return '';
+  for (const card of r.cards){
+    for (const row of (card.rows || [])){
+      if (row && row.k === label) return row.v || '';
+    }
+  }
+  return '';
+}
+
+function findRow(needles){
+  const r = (typeof LAST_READ !== 'undefined') ? LAST_READ : null;
+  if (!r || !r.cards) return '';
+  for (const card of r.cards){
+    for (const row of (card.rows || [])){
+      const k = (row && row.k) || '';
+      if (needles.some(n => k.includes(n))) return row.v || '';
+    }
+  }
+  return '';
+}
+
+async function paintDevCard(){
+  let info = null;
+  try { info = await j('/api/adb'); } catch (e) { info = null; }
+  const connected = !!(info && info.connected);
+  const state = ((info && info.state) || '').toLowerCase();
+  const model = rowValue('الموديل') || findRow(['الاسم التسويقي']) || '';
+  const serial = (info && info.serial) || rowValue('السيريال') || '—';
+  const batt = rowValue('النسبة');
+  const battState = rowValue('الحالة');
+  const storage = rowValue('فاضي في /data') || findRow(['فاضي']);
+  const net = findRow(['الشبكة', 'المشغل', 'الشريحة']);
+
+  const set = (id, text, ltr) => {
+    const el = $(id); if (!el) return;
+    el.textContent = text || '—';
+    if (ltr) el.setAttribute('dir', 'ltr');
+  };
+  set('dev-model', connected ? (model || ('جهاز ADB — ' + (serial || ''))) : 'مفيش جهاز متصل');
+  set('dev-sub', connected
+    ? (info && info.version ? info.version : 'ADB شغال') + (info && info.port ? ' · بورت ' + info.port : '')
+    : 'وصّل الكابل وفعّل تصحيح USB، وبعدها دوس «اقرا الجهاز».');
+  set('dev-serial', serial, true);
+  set('dev-port', connected ? ((info.port || '') + ' · ' + (info.state || '')) : (state || '—'), true);
+  set('dev-batt', batt ? (batt + (battState ? ' · ' + battState : '')) : '—');
+  set('dev-storage', storage || '—');
+  set('dev-net', net || '—');
+  set('dev-last', LAST_READ_AT ? fmtClock(new Date(LAST_READ_AT).toISOString()) : '—');
+
+  const stChip = $('dev-state');
+  if (stChip){
+    if (connected) { stChip.className = 'st st-ok'; stChip.textContent = 'الحالة: متصل'; }
+    else if (state === 'unauthorized') { stChip.className = 'st st-warn'; stChip.textContent = 'الحالة: متصل بس مش مسموح'; }
+    else if (state) { stChip.className = 'st st-warn'; stChip.textContent = 'الحالة: ' + state; }
+    else { stChip.className = 'st st-bad'; stChip.textContent = 'الحالة: مفيش اتصال'; }
+  }
+  const modeChip = $('dev-mode');
+  if (modeChip){
+    const modeAr = {device:'ADB', recovery:'ريكفري', sideload:'سايدلود', unauthorized:'مش مسموح', offline:'أوفلاين'}[state] || state;
+    modeChip.className = 'st ' + (connected ? 'st-read' : 'st-idle');
+    modeChip.textContent = 'الوضع: ' + (modeAr || '—');
+  }
+  const top = $('top-dev');
+  if (top){
+    top.className = 'topdev ' + (connected ? 'ok' : (state === 'unauthorized' ? 'warn' : 'bad'));
+    top.innerHTML = '<span class="dot"></span> ' +
+      esc(connected ? ('ADB متصل — ' + (model || serial)) : (state === 'unauthorized' ? 'مستني موافقة Allow USB debugging' : 'مفيش جهاز متصل'));
+  }
+  const foot = $('foot-dev');
+  if (foot) foot.textContent = connected ? ('الجهاز: ' + (model || serial)) : 'مفيش جهاز';
+}
+
+function connectDevice(){
+  LAST_READ_AT = Date.now();
+  paintDevCard();
+  readDevice();
+}
+
+/* ---------- البارتيشنات ---------- */
+function parseParts(text){
+  const out = [];
+  const seen = new Set();
+  const push = (name, size, start, lun) => {
+    if (!name) return;
+    const clean = String(name).replace(/^["']|["']$/g, '').trim();
+    if (!/^[A-Za-z0-9_.\-]{1,40}$/.test(clean)) return;
+    if (/^(name|size|start|end|lun|gpt|primary|table)$/i.test(clean)) return;
+    if (seen.has(clean)) return;
+    seen.add(clean);
+    out.push({name: clean, size: size || '', start: start || '', lun: lun || ''});
+  };
+  (text || '').split('\n').forEach(line => {
+    const raw = line.trim();
+    if (!raw) return;
+    let m;
+    // GPT على شكل: 12  0x8000  0x1000  boot_a
+    m = raw.match(/^(\d{1,3})\s+(0x[0-9a-fA-F]+)\s+(0x[0-9a-fA-F]+)(?:\s+(0x[0-9a-fA-F]+))?\s+"?([A-Za-z0-9_.\-]+)"?/);
+    if (m) { push(m[5], m[3], m[2]); return; }
+    // lun0: name=boot_a size=0x8000
+    m = raw.match(/lun\s*(\d+)[^\n]*?name\s*[=:]\s*"?([A-Za-z0-9_.\-]+)"?/i);
+    if (m) { push(m[2], '', '', m[1]); return; }
+    // boot_a  0x00000000  0x00080000
+    m = raw.match(/^"?([A-Za-z][A-Za-z0-9_.\-]{1,39})"?\s+(0x[0-9a-fA-F]+)\s+(0x[0-9a-fA-F]+)/);
+    if (m) { push(m[1], m[3], m[2]); return; }
+    // "boot_a"  size 0x8000
+    m = raw.match(/^"([A-Za-z][A-Za-z0-9_.\-]{1,39})"[^\n]*?(0x[0-9a-fA-F]+)/);
+    if (m) { push(m[1], m[2]); return; }
+  });
+  return out;
+}
+
+function sizeHuman(hex){
+  try {
+    const n = parseInt(hex, 16);
+    if (!isFinite(n) || n <= 0) return hex || '';
+    const units = ['B', 'كيلو', 'ميجا', 'جيجا'];
+    let v = n, i = 0;
+    while (v >= 1024 && i < units.length - 1) { v /= 1024; i += 1; }
+    return (Math.round(v * 10) / 10) + ' ' + units[i];
+  } catch (e) { return hex || ''; }
+}
+
+function setParts(text, source){
+  const found = parseParts(text);
+  if (found.length){
+    PARTS = found;
+    PARTS_SRC = source || '';
+  }
+  const raw = $('parts-raw');
+  if (raw){
+    raw.hidden = !text;
+    raw.textContent = text || '';
+  }
+  renderParts();
+}
+
+function renderParts(){
+  const host = $('parts-table');
+  if (!host) return;
+  const q = norm(($('parts-search') || {}).value || '');
+  const rows = PARTS.filter(p => !q || norm(p.name).includes(q));
+  const count = $('parts-count');
+  if (count) count.textContent = PARTS.length
+    ? ('البارتيشنات: ' + PARTS.length + (q ? ' — ظاهر ' + rows.length : ''))
+    : 'مفيش جدول مقروء لسه';
+  const src = $('parts-src');
+  if (src) src.textContent = PARTS_SRC ? ('المصدر: ' + PARTS_SRC) : 'لسه ما قريتش جدول';
+  const nav = $('nav-parts-count');
+  if (nav) nav.textContent = PARTS.length ? String(PARTS.length) : '—';
+  if (!PARTS.length){
+    host.innerHTML = '<p class="muted small">اقرا القائمة من الأزرار فوق — الجدول بيظهر هنا من مخرجات الأداة نفسها. ' +
+      'لو الأداة رجّعت شكل مش مفهوم، المخرجات الخام بتظهر تحت.</p>';
+    return;
+  }
+  host.innerHTML = '<table class="tbl"><thead><tr>' +
+    '<th>#</th><th>البارتيشن</th><th>الحجم</th><th>البداية</th><th>الحالة</th>' +
+    '</tr></thead><tbody>' + rows.map((p, i) =>
+      '<tr><td class="num">' + (i + 1) + '</td>' +
+      '<td class="mono">' + esc(p.name) + '</td>' +
+      '<td>' + esc(sizeHuman(p.size)) + '</td>' +
+      '<td class="mono">' + esc(p.start || '—') + '</td>' +
+      '<td><span class="st st-read">متاح — قراءة</span></td></tr>').join('') +
+    '</tbody></table>';
+}
+
+function scanTools(){
+  safeCall('MTK', mtkStatus);
+  safeCall('edl', edlStatus);
+  safeCall('SPD', spdStatus);
+  safeCall('samloader', slStatus);
+  safeCall('pymobiledevice3', p3Status);
+  setTimeout(() => safeCall('عدّاد القدرات', paintCaps), 900);
+}
+
+/* ---------- ربط الشاشات الجديدة + تحديث تلقائي ---------- */
+document.querySelectorAll('.nav a[data-sec]').forEach(a => {
+  a.addEventListener('click', () => {
+    const sec = a.dataset.sec;
+    if (sec === 'sec-ops') safeCall('جدول الأدوات', renderOps);
+    if (sec === 'sec-parts') safeCall('البارتيشنات', renderParts);
+    if (sec === 'sec-mtk') safeCall('أدوات MTK', mtkStatus);
+    if (sec === 'sec-edl') safeCall('أدوات edl', edlStatus);
+    if (sec === 'sec-spd') safeCall('أدوات SPD', spdStatus);
+  });
+});
+
+/* أي عملية بتقفل المخرجات: نلتقط الجدول لو ظهر */
+(function(){
+  const wrap = (name, elId, label) => {
+    const orig = window[name];
+    if (typeof orig !== 'function') return;
+    window[name] = async function(){
+      const out = await orig.apply(this, arguments);
+      try {
+        const el = $(elId);
+        if (el && el.textContent && el.textContent.length > 20) setParts(el.textContent, label);
+      } catch (e) {}
+      safeCall('السجل', refreshLog);
+      return out;
+    };
+  };
+  wrap('edlRun', 'edl-out', 'edl');
+  wrap('spdRun', 'spd-out', 'spd_dump');
+  const origShow = window.mtkShow;
+  if (typeof origShow === 'function'){
+    window.mtkShow = function(job){
+      const out = origShow.apply(this, arguments);
+      try {
+        if (job && job.status && job.status !== 'running'){
+          const el = $('mtk-out');
+          if (el && el.textContent && el.textContent.length > 20) setParts(el.textContent, 'MTKClient');
+          safeCall('السجل', refreshLog);
+        }
+      } catch (e) {}
+      return out;
+    };
+  }
+})();
+
+/* مراقبة الطلبات: بيشتغل / جاهز */
+(function(){
+  if (typeof window.fetch !== 'function') return;
+  const orig = window.fetch.bind(window);
+  const silent = ['/api/log', '/api/adb', '/api/modules', '/api/drivers', '/api/devices'];
+  window.fetch = async function(input){
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    BUSY += 1; setBusy(true);
+    try {
+      return await orig.apply(null, arguments);
+    } finally {
+      BUSY -= 1;
+      if (BUSY <= 0){
+        BUSY = 0; setBusy(false);
+        if (!silent.some(s => url.indexOf(s) === 0)){
+          setTimeout(() => { safeCall('السجل', refreshLog); safeCall('القدرات', paintCaps); safeCall('بطاقة الجهاز', paintDevCard); }, 300);
+        }
+      }
+    }
+  };
+})();
+
+/* تشغيل أولي */
+paintDevCard();
+refreshLog().then(() => paintCaps());
+setInterval(() => { safeCall('السجل', refreshLog); }, 6000);
+setInterval(() => { safeCall('بطاقة الجهاز', paintDevCard); }, 8000);
+
+/* ---------- v0.36: صفحة السجل + ضغط بطاقة الجهاز ---------- */
+function logKindGroup(e){
+  const k = e.kind || '';
+  const danger = ['ads-action','ads-remove','device-mode','driver-install','module-run','restore','preview-blocked'];
+  if (danger.indexOf(k) >= 0) return 'danger';
+  if (e.ok === false) return 'fail';
+  return 'read';
+}
+
+function renderLogPage(){
+  const host = $('log-table');
+  if (!host) return;
+  const q = norm(($('log-search') || {}).value || '');
+  const f = ($('log-filter') || {}).value || 'all';
+  const rows = OPS_LOG.filter(e => {
+    if (f !== 'all' && logKindGroup(e) !== f) return false;
+    if (q && !(norm(logSummary(e)).includes(q) || norm(KIND_AR[e.kind] || e.kind || '').includes(q))) return false;
+    return true;
+  });
+  const total = $('log-total');
+  if (total) total.textContent = OPS_LOG.length + ' سطر';
+  if (!rows.length){
+    host.innerHTML = '<p class="muted small">مفيش سطور مطابقة.</p>';
+    return;
+  }
+  host.innerHTML = '<table class="tbl"><thead><tr>' +
+    '<th>الوقت</th><th>النوع</th><th>الرسالة</th><th>الحالة</th></tr></thead><tbody>' +
+    rows.map(e => {
+      const ok = (e.ok === undefined) ? 'st-idle' : (e.ok ? 'st-ok' : 'st-bad');
+      const word = (e.ok === undefined) ? '—' : (e.ok ? 'تم' : 'فشل');
+      return '<tr><td class="narrow">' + esc(fmtClock(e.time)) + '</td>' +
+        '<td class="narrow"><span class="st st-idle">' + esc(KIND_AR[e.kind] || e.kind || '') + '</span></td>' +
+        '<td dir="auto" class="msg">' + esc(logSummary(e)) + '</td>' +
+        '<td class="narrow"><span class="st ' + ok + '">' + word + '</span></td></tr>';
+    }).join('') + '</tbody></table>';
+}
+
+async function paintLogDevices(){
+  const host = $('log-devices');
+  if (!host) return;
+  let r = null;
+  try { r = await j('/api/devices'); } catch (e) { r = null; }
+  const list = (r && r.devices) || [];
+  if (!list.length){
+    host.innerHTML = 'مفيش أجهزة مسجلة لسه.';
+    return;
+  }
+  host.innerHTML = list.slice(-3).reverse().map(d =>
+    '<div>' + esc(d.model || d.codename || 'جهاز') +
+    ' <span class="st st-idle" dir="ltr">' + esc(d.serial_masked || '') + '</span> ' +
+    '<span class="st st-read">' + esc(d.status || '') + '</span></div>').join('');
+}
+
+const _loadLogOld = window.loadLog;
+if (typeof _loadLogOld === 'function'){
+  window.loadLog = async function(){
+    const out = await _loadLogOld.apply(this, arguments);
+    await refreshLog();
+    renderLogPage();
+    safeCall('أجهزة السجل', paintLogDevices);
+    return out;
+  };
+}
+
+function topOfScreens(){
+  const w = document.querySelector('.shell > .work');
+  if (w) w.scrollTop = 0;
+}
+
+function syncDevCard(sec){
+  const card = $('dev-card');
+  if (!card) return;
+  card.classList.toggle('compact', sec !== 'sec-home');
+  card.classList.toggle('on-home', sec === 'sec-home');
+}
+
+document.querySelectorAll('.nav a[data-sec]').forEach(a => {
+  a.addEventListener('click', () => {
+    syncDevCard(a.dataset.sec);
+    topOfScreens();
+    if (a.dataset.sec === 'sec-log') safeCall('السجل', loadLog);
+  });
+});
+
+(function(){
+  const cur = (location.hash || '').replace('#', '');
+  syncDevCard(cur || 'sec-home');
+  topOfScreens();
+  setTimeout(topOfScreens, 60);
+  setTimeout(topOfScreens, 300);
+  if (cur === 'sec-ops') safeCall('جدول الأدوات', renderOps);
+  if (cur === 'sec-parts') safeCall('البارتيشنات', renderParts);
+  if (cur === 'sec-log') safeCall('السجل', loadLog);
+})();
 
 </script>
 </body>
