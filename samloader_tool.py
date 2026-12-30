@@ -39,6 +39,9 @@ REBOOT_NOTE = ("تنبيه: samloader بيفتح جلسة Odin مع الجهاز
 # الأوامر اللي بتفتح جلسة مع الجهاز (وبالتالي بتعمل reboot بعدها)
 DEVICE_COMMANDS = ("dump-pit", "print-pit")
 
+KEEP_DOWNLOAD_NOTE = ("الجهاز هيفضل في وضع Download بعد القراءة (--no-reboot) — تقدر تكمّل "
+                      "بـOdin على طول من غير ما ترجّعه لوضع Normal.")
+
 INSTALL_STEPS = [
     "نزّل samloader-v3.0.0-windows-x86_64.zip من صفحة الإصدارات: " + BINARY_URL,
     "فك الضغط وحط samloader.exe جوه tools/samloader.",
@@ -167,7 +170,7 @@ def status() -> dict:
            "firmware_dir": str(FIRMWARE_DIR), "firmware": firmware,
            "pit_dir": str(PIT_DIR), "pits": pits,
            "ready": bool(binary), "message": "", "steps": list(INSTALL_STEPS),
-           "reboot_note": REBOOT_NOTE,
+           "reboot_note": REBOOT_NOTE, "keep_download_note": KEEP_DOWNLOAD_NOTE,
            "url": REPO_URL, "binary_url": BINARY_URL,
            "allowed": list(ALLOWED), "refused": list(FORBIDDEN)}
     if not binary:
@@ -202,22 +205,23 @@ def _detect_quietly(binary: str, timeout: int = 90) -> str:
 
 
 def build_commands(command: str, pit_file: str = "", files: list[str] | None = None,
-                   output: str = "") -> list[str]:
+                   output: str = "", no_reboot: bool = False) -> list[str]:
     """أوامر samloader للقراءة بس — بعد التحقق من كل مدخل."""
     name = (command or "").strip()
     if name in FORBIDDEN or name not in ALLOWED:
         raise ValueError(f"الأمر «{name or '(فاضي)'}» مقفول في الأداة — قراءة بس: "
                          + " / ".join(ALLOWED))
+    keep = ["--no-reboot"] if (no_reboot and name in DEVICE_COMMANDS) else []
     if name == "detect":
         return ["detect", "--json"]
     if name == "dump-pit":
         if not output:
             raise ValueError("dump-pit محتاج مسار ناتج")
-        return ["dump-pit", "--output", output]
+        return ["dump-pit", "--output", output, *keep]
     if name == "print-pit":
         if not pit_file:
-            return ["print-pit"]
-        return ["print-pit", "--file", pit_file]
+            return ["print-pit", *keep]
+        return ["print-pit", "--file", pit_file, *keep]
     wanted = [f for f in (files or []) if f]
     if not wanted:
         raise ValueError("verify-md5 محتاج ملف واحد على الأقل من data/firmware")
@@ -225,12 +229,12 @@ def build_commands(command: str, pit_file: str = "", files: list[str] | None = N
 
 
 def run(command: str, pit_file: str = "", files: list[str] | None = None,
-        serial: str = "", timeout: int = 1800) -> dict:
+        serial: str = "", timeout: int = 1800, no_reboot: bool = False) -> dict:
     """يشغّل samloader كعملية منفصلة ويرجّع المخرجات."""
     started = local_time.now()
     out = {"ok": False, "command": command, "returncode": None, "output": "",
            "error": "", "dump_file": "", "dump_display": "", "device": {}, "seconds": 0.0,
-           "argv": [], "reboot_note": "", "rebooted": False}
+           "argv": [], "reboot_note": "", "rebooted": False, "no_reboot": bool(no_reboot)}
     name = (command or "").strip()
     if name in FORBIDDEN or name not in ALLOWED:
         out["error"] = (f"الأمر «{name or '(فاضي)'}» مقفول في الأداة — قراءة بس: "
@@ -265,7 +269,7 @@ def run(command: str, pit_file: str = "", files: list[str] | None = None,
         elif name == "verify-md5":
             for item in (files or []):
                 resolved_files.append(safe_path(FIRMWARE_DIR, item, (".tar.md5", ".md5")))
-        commands = build_commands(name, resolved_pit, resolved_files, output_path)
+        commands = build_commands(name, resolved_pit, resolved_files, output_path, no_reboot)
     except ValueError as exc:
         out["error"] = str(exc)
         return out
@@ -285,8 +289,8 @@ def run(command: str, pit_file: str = "", files: list[str] | None = None,
 
     text = scrub_serials(((proc.stdout or "") + (proc.stderr or "")).strip())
     if name in DEVICE_COMMANDS:
-        out["reboot_note"] = REBOOT_NOTE
-        out["rebooted"] = "rebooting" in text.lower()
+        out["reboot_note"] = KEEP_DOWNLOAD_NOTE if no_reboot else REBOOT_NOTE
+        out["rebooted"] = (not no_reboot) and "rebooting" in text.lower()
     out.update(ok=proc.returncode == 0, returncode=proc.returncode, output=text[-8000:],
                seconds=round((datetime.now() - started).total_seconds(), 1))
     if name == "detect" and out["ok"]:

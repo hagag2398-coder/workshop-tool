@@ -52,7 +52,7 @@ from templates_data import FAULT_TEMPLATES
 
 BASE = Path(__file__).resolve().parent
 LOG_FILE = Path(os.environ.get("WORKSHOP_LOG_FILE") or (BASE / "logs" / "evidence-log.jsonl"))
-VERSION = "0.35.1"
+VERSION = "0.35.2"
 TYPED_CONFIRMATION = "أؤكد"
 # قد إيه بنستنى بعد أمر إعادة التشغيل قبل ما نقرا الحالة تاني
 MODE_WAIT_SECONDS = 1.5
@@ -762,12 +762,14 @@ def samloader_run(payload: dict) -> dict:
         command,
         pit_file=str(payload.get("pit_file", "")),
         files=[str(f) for f in files],
-        serial=serial)
+        serial=serial,
+        no_reboot=bool(payload.get("no_reboot")))
     log_event("samloader-run", {"command": command,
                                 "pit_file": str(payload.get("pit_file", ""))[:80],
                                 "files": [str(f)[:80] for f in files][:10],
                                 "ok": result.get("ok"), "returncode": result.get("returncode"),
                                 "dump_file": result.get("dump_file", ""),
+                                "no_reboot": bool(payload.get("no_reboot")),
                                 "model": (result.get("device") or {}).get("model", ""),
                                 "output": (result.get("output") or "")[:200],
                                 "at": datetime.now().isoformat(timespec="seconds")})
