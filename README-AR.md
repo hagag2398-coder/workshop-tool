@@ -1,4 +1,15 @@
-# أداة الورشة الموحدة v0.34
+# أداة الورشة الموحدة v0.35
+
+## v0.35: pymobiledevice3 كأداة خارجية (آيفون)
+
+- **قسم «آيفون»**: كارت «pymobiledevice3 — قراءة بس». الأداة مكتبة بايثون مش باينري،
+  فبتتشغّل `python -m pymobiledevice3` على أول بايثون فيه المكتبة (نفس منطق python_env).
+- **قراءة بس:** `usbmux list` / `lockdown info` / `lockdown get <key>` / `version`.
+  الممنوع: `restore` و `recovery` و `dfu` و `afc` و `backup` و `syslog` و `crash` و `mount`
+  و `developer` و `processes` و `forward` — كلهم مرفوضين قبل أي تشغيل.
+- **مفيش تنزيل من النت:** لو المكتبة ناقصة، أمر `python -m pip install pymobiledevice3`
+  بيظهر على الشاشة بالحرف، والمستخدم هو اللي بينفّذه.
+- **الـUDID والسيريال بيتقنّعوا** في العرض والسجل (أول ٤ حروف بس).
 
 ## v0.34: samloader (سامسونج) كأداة خارجية
 

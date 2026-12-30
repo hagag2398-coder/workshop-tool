@@ -41,6 +41,7 @@ import driver_scan
 import edl_tool
 import ios_modes
 import mtkclient_tool
+import pymd3_tool
 import python_env
 import samloader_tool
 import spd_tool
@@ -51,7 +52,7 @@ from templates_data import FAULT_TEMPLATES
 
 BASE = Path(__file__).resolve().parent
 LOG_FILE = Path(os.environ.get("WORKSHOP_LOG_FILE") or (BASE / "logs" / "evidence-log.jsonl"))
-VERSION = "0.34.0"
+VERSION = "0.35.0"
 TYPED_CONFIRMATION = "أؤكد"
 # قد إيه بنستنى بعد أمر إعادة التشغيل قبل ما نقرا الحالة تاني
 MODE_WAIT_SECONDS = 1.5
@@ -773,6 +774,19 @@ def samloader_run(payload: dict) -> dict:
     return result
 
 
+def pymd3_run(payload: dict) -> dict:
+    """تشغيل pymobiledevice3 (أداة خارجية) — قراءة بس، وكل خطوة بتتسجل."""
+    command = str(payload.get("command", ""))
+    key = str(payload.get("key", ""))
+    result = pymd3_tool.run(command, key=key)
+    log_event("pymd3-run", {"command": command, "key": key[:40],
+                            "ok": result.get("ok"), "returncode": result.get("returncode"),
+                            "python": result.get("python", ""),
+                            "output": (result.get("output") or "")[:200],
+                            "at": datetime.now().isoformat(timespec="seconds")})
+    return result
+
+
 def open_tools_folder(target: str = "tools") -> dict:
     """يفتح فولدر الأدوات في مستكشف الملفات — عشان المستخدم يحط MTKClient بنفسه."""
     paths = {"tools": mtkclient_tool.TOOLS_DIR, "edl": edl_tool.TOOLS_DIR,
@@ -1289,6 +1303,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/apps":
             return self._json({"apps": local_apps.detect_all(),
                                "note": local_apps.platform_note()})
+        if path == "/api/pymd3/status":
+            return self._json(pymd3_tool.status())
         if path == "/api/samloader/status":
             return self._json(samloader_tool.status())
         if path == "/api/spd/status":
@@ -1384,6 +1400,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/device/mode":
             result = device_mode(str(payload.get("mode", "")))
             return self._json(result)
+        if path == "/api/pymd3/status":
+            return self._json(pymd3_tool.status())
+        if path == "/api/pymd3/run":
+            return self._json(pymd3_run(payload))
         if path == "/api/samloader/status":
             return self._json(samloader_tool.status())
         if path == "/api/samloader/run":

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أداة الورشة الموحدة v0.34</title>
+<title>أداة الورشة الموحدة v0.35</title>
 <style>
 
 :root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--warn:#fbbf24;--ok:#34d399;--bad:#f87171;--line:#334155}
@@ -204,7 +204,7 @@ button{font:inherit}
 <body>
 <div class="shell">
   <div class="side">
-  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.34</span></div>
+  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.35</span></div>
   <div class="nav">
     <a data-sec="sec-home"><span class="dot"></span> قراءة الجهاز</a>
     <div class="sec">أقسام حسب النوع</div>
@@ -349,6 +349,25 @@ button{font:inherit}
     </div>
     <p class="note" id="ios-copy-msg"></p>
     <p class="note">مفيش أي خدمة مدفوعة ولا API بفلوس في القسم ده.</p>
+  </div>
+  <div class="card">
+    <h3>pymobiledevice3 — قراءة بس</h3>
+    <p class="muted">pymobiledevice3 مكتبة بايثون (مش باينري) — بنشغّلها كعملية منفصلة
+      على أول بايثون فيه المكتبة. <b>قراءة بس</b>: قائمة الأجهزة / معلومات الجهاز / قراءة قيمة /
+      نسخة الأداة. الـrestore والـrecovery والـDFU والـafc والـbackup والـsyslog كلهم <b>مقفولين</b>.</p>
+    <p class="muted small" id="p3-line">بيقرا حالة الأدوات…</p>
+    <div class="row">
+      <button class="btn small" onclick="p3Status()">افحص الأدوات</button>
+      <button class="btn small" onclick="p3Run('list')">قائمة الأجهزة (list)</button>
+      <button class="btn small" onclick="p3Run('info')">معلومات الجهاز (info)</button>
+      <button class="btn small" onclick="p3Run('version')">نسخة الأداة</button>
+    </div>
+    <div class="row">
+      <input type="text" id="p3-key" placeholder="مفتاح للقراءة، مثال: ProductVersion" dir="ltr" value="ProductVersion">
+      <button class="btn small" onclick="p3Run('get')">اقرا القيمة (get)</button>
+    </div>
+    <div id="p3-steps"></div>
+    <pre id="p3-out" class="muted" dir="ltr"></pre>
   </div>
   <div class="card">
     <h3>3uTools</h3>
@@ -680,6 +699,7 @@ document.querySelectorAll('.nav a[data-sec]').forEach(a => a.onclick = (ev) => {
   if (sec === 'sec-modes') safeCall('أدوات edl', edlStatus);
   if (sec === 'sec-modes') safeCall('أدوات SPD', spdStatus);
   if (sec === 'sec-samsung') safeCall('أدوات samloader', slStatus);
+  if (sec === 'sec-iphone') safeCall('أدوات pymobiledevice3', p3Status);
   try { history.replaceState(null, '', '#' + sec); } catch (e) {}
   window.scrollTo(0, 0);
 });
@@ -1177,6 +1197,47 @@ async function portCheck(kind){
   if (!r) { text.className = 'warn small'; text.textContent = 'الفحص فشل — جرّب تاني.'; return; }
   text.className = r.present ? 'ok small' : 'muted small';
   text.textContent = r.text || (r.present ? 'البورت ظاهر.' : 'البورت مش ظاهر.');
+}
+
+async function p3Status(){
+  const line = $('p3-line');
+  const steps = $('p3-steps');
+  if (line) { line.className = 'muted small'; line.textContent = 'بيقرا…'; }
+  let r = null;
+  try { r = await j('/api/pymd3/status'); } catch (e) { r = null; }
+  if (!r) {
+    if (line) { line.className = 'warn small'; line.textContent = 'الفحص فشل — جرّب تاني.'; }
+    return;
+  }
+  if (line) {
+    line.className = r.ready ? 'ok small' : 'warn small';
+    line.textContent = r.message;
+  }
+  if (steps) {
+    steps.innerHTML = r.ready ? '' :
+      '<ol class="steps">' + (r.steps || []).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
+      (r.hint ? '<p class="note" dir="ltr">' + esc(r.hint) + '</p>' : '');
+  }
+}
+
+async function p3Run(command){
+  const out = $('p3-out');
+  const body = {command: command, key: ($('p3-key') || {}).value || ''};
+  if (out) { out.className = 'muted'; out.textContent = 'بيشتغل…'; }
+  let r;
+  try { r = await post('/api/pymd3/run', body); }
+  catch (e) { r = {ok: false, error: 'العملية اتقطعت — جرّب تاني.'}; }
+  if (!out) return;
+  if (r.ok) {
+    out.className = 'ok';
+    out.textContent = '✓ ' + command + (r.seconds ? ' — ' + r.seconds + ' ثانية' : '') +
+      '\n\n' + (r.output || '(مفيش مخرجات)');
+  } else {
+    out.className = 'bad';
+    out.textContent = '⛔ ' + (r.error || 'فشل') +
+      ((r.returncode === null || r.returncode === undefined) ? '' : ' (exit ' + r.returncode + ')') +
+      '\n\n' + (r.output || '');
+  }
 }
 
 async function slStatus(){

@@ -14,6 +14,7 @@
 | **edl** (bkerler) | قراءة بارتيشنات/ dump أجهزة Qualcomm عبر Firehose/EDL | **GPL-3.0** | https://github.com/bkerler/edl |
 | **spd_dump** (spreadtrum_flash — TomKing062) | قراءة/ dump أجهزة Spreadtrum/Unisoc (SPD) | الأصل (ilyakurdyukov) **Unlicense / public domain**؛ فرع TomKing062 منشور **بدون ملف ترخيص واضح** — بنستدعيه كأداة منفصلة ومش بنوزّعه | https://github.com/TomKing062/spreadtrum_flash |
 | **samloader** (samloader-rs — topjohnwu) | قراءة أجهزة سامسونج في وضع Download و dump الـPIT والتحقق من MD5 | **Apache-2.0** | https://github.com/topjohnwu/samloader-rs |
+| **pymobiledevice3** (doronz88) | قراءة أجهزة iOS عبر USB (قائمة الأجهزة، معلومات الجهاز، قيم lockdown) | **GPL-3.0** | https://github.com/doronz88/pymobiledevice3 |
 | **Android Platform-Tools** (`adb`, `fastboot`) | قراءة أجهزة أندرويد وتغيير وضع الإقلاع | Android SDK terms (Google) | https://developer.android.com/tools/releases/platform-tools |
 | **libimobiledevice** (`idevice_id`, `ideviceinfo`, `ideviceenterrecovery`) | قراءة وضع الآيفون ودخول Recovery | LGPL-2.1 | https://libimobiledevice.org/ |
 | **libirecovery** (`irecovery`) | قراءة وضع Recovery/DFU | LGPL-2.1 | https://github.com/libimobiledevice/libirecovery |
@@ -36,5 +37,6 @@
 - **libimobiledevice** و **libirecovery** على أدوات الآيفون مفتوحة المصدر.
 - **ilyakurdyukov** و **TomKing062** على spreadtrum_flash / spd_dump.
 - **topjohnwu** و **Henrik Grimler** (Heimdall) على samloader-rs.
+- **doronz88** على pymobiledevice3.
 - **daynix** على UsbDk.
 - مجتمع **Android Platform-Tools** و **Python**.
