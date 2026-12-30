@@ -1,0 +1,224 @@
+"""samloader (samloader-rs) كأداة خارجية — قراءة بس.
+
+القواعد:
+- مفيش كود منقول: الباينري الجاهز بيتحط في tools/samloader، وبنشغّله كعملية منفصلة.
+- المسموح: detect / dump-pit / print-pit / verify-md5.
+- الممنوع: download / check-update (نت)، flash (كتابة على الجهاز)، reboot-download (تغيير حالة)،
+  fix-usb (تعديل udev على لينكس) — كلهم مرفوضين برسالة عربية.
+- السيريال بيتقنّع في العرض (آخر جزء بس مش بيظهر).
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+from datetime import datetime
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parent
+TOOLS_DIR = Path(os.environ.get("WORKSHOP_SAMLOADER_DIR") or (BASE / "tools" / "samloader"))
+DATA_DIR = Path(os.environ.get("WORKSHOP_DATA_DIR") or (BASE / "data"))
+FIRMWARE_DIR = DATA_DIR / "firmware"
+PIT_DIR = DATA_DIR / "dumps" / "pit"
+
+REPO_URL = "https://github.com/topjohnwu/samloader-rs"
+BINARY_URL = "https://github.com/topjohnwu/samloader-rs/releases/latest"
+
+ALLOWED = ("detect", "dump-pit", "print-pit", "verify-md5")
+FORBIDDEN = ("download", "check-update", "flash", "reboot-download", "fix-usb",
+             "help", "erase", "nand-erase", "csc-code", "repartition")
+NAME_RE = re.compile(r"^[^/\\:*?\"<>|]{1,120}$")
+
+INSTALL_STEPS = [
+    "نزّل samloader-v3.0.0-windows-x86_64.zip من صفحة الإصدارات: " + BINARY_URL,
+    "فك الضغط وحط samloader.exe جوه tools/samloader.",
+    "سطّب درايفر سامسونج الأصلي (Samsung USB Driver) — على ويندوز الأداة بتستخدم VCOM.",
+    "وصّل الجهاز في وضع Download، ودوس «افحص الجهاز».",
+    "لتحقق ملفات الفيرموير: حط ملفات .tar.md5 في data/firmware.",
+]
+
+
+def find_binary() -> str:
+    for name in ("samloader.exe", "samloader"):
+        candidate = TOOLS_DIR / name
+        if candidate.is_file():
+            return str(candidate)
+    return ""
+
+
+def _list_files(folder: Path, suffixes: tuple[str, ...]) -> list[str]:
+    if not folder.is_dir():
+        return []
+    return sorted(p.name for p in folder.iterdir()
+                  if p.is_file() and not p.name.startswith(".")
+                  and p.name.lower().endswith(suffixes))
+
+
+def firmware_files() -> list[str]:
+    return _list_files(FIRMWARE_DIR, (".tar.md5", ".md5"))
+
+
+def pit_files() -> list[str]:
+    """كل ملفات PIT المحفوظة، بمسار نسبي جوه data/dumps/pit (الـdump بيتحفظ في مجلد فرعي)."""
+    if not PIT_DIR.is_dir():
+        return []
+    found = []
+    for path in sorted(PIT_DIR.rglob("*")):
+        if path.is_file() and path.name.lower().endswith((".pit", ".bin")):
+            found.append(path.relative_to(PIT_DIR).as_posix())
+    return found
+
+
+def safe_path(folder: Path, name: str, suffixes: tuple[str, ...]) -> str:
+    """مسار ملف متحقق منه جوه المجلد المسموح (بيقبل مجلد فرعي واحد أو أكتر)."""
+    if not name or "\\" in name or name.startswith("/") or ":" in name:
+        raise ValueError(f"اسم ملف غير صالح: {name}")
+    parts = [part for part in name.split("/") if part]
+    if not parts or any(part in (".", "..") or not NAME_RE.match(part) for part in parts):
+        raise ValueError(f"اسم ملف غير صالح: {name}")
+    if not parts[-1].lower().endswith(suffixes):
+        raise ValueError(f"نوع الملف مش مسموح: {name}")
+    target = (folder.joinpath(*parts)).resolve()
+    try:
+        target.relative_to(folder.resolve())
+    except (OSError, ValueError):
+        raise ValueError("الملف خارج مجلد البرنامج") from None
+    if not target.is_file():
+        raise ValueError(f"الملف مش موجود: {name}")
+    return str(target)
+
+
+def mask_serial(serial: str) -> str:
+    """سيريال مقنّع: أول ٤ حروف بس + نجمة."""
+    text = (serial or "").strip()
+    if not text:
+        return ""
+    if len(text) <= 4:
+        return "*" * len(text)
+    return text[:4] + "*" * (len(text) - 4)
+
+
+SERIAL_JSON_RE = re.compile(r'("serialNumber"\s*:\s*")([^"]*)(")')
+
+
+def scrub_serials(text: str) -> str:
+    """يقنّع أي سيريال في نص مخرجات الأداة (detect --json بيرجّع السيريال كامل)."""
+    return SERIAL_JSON_RE.sub(lambda m: m.group(1) + mask_serial(m.group(2)) + m.group(3),
+                              text or "")
+
+
+def status() -> dict:
+    for folder in (FIRMWARE_DIR, PIT_DIR):
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
+    binary = find_binary()
+    firmware = firmware_files()
+    pits = pit_files()
+    out = {"tool_dir": str(TOOLS_DIR), "dir_exists": TOOLS_DIR.is_dir(), "binary": binary,
+           "firmware_dir": str(FIRMWARE_DIR), "firmware": firmware,
+           "pit_dir": str(PIT_DIR), "pits": pits,
+           "ready": bool(binary), "message": "", "steps": list(INSTALL_STEPS),
+           "url": REPO_URL, "binary_url": BINARY_URL,
+           "allowed": list(ALLOWED), "refused": list(FORBIDDEN)}
+    if not binary:
+        out["message"] = ("مفيش samloader في tools/samloader — نزّل الباينري الجاهز من صفحة "
+                          "الإصدارات وحطه في الفولدر (البرنامج ما بينزّلش حاجة).")
+    else:
+        out["message"] = "samloader جاهز — قراءة بس (detect / dump-pit / print-pit / verify-md5)."
+    return out
+
+
+def build_commands(command: str, pit_file: str = "", files: list[str] | None = None,
+                   output: str = "") -> list[str]:
+    """أوامر samloader للقراءة بس — بعد التحقق من كل مدخل."""
+    name = (command or "").strip()
+    if name in FORBIDDEN or name not in ALLOWED:
+        raise ValueError(f"الأمر «{name or '(فاضي)'}» مقفول في الأداة — قراءة بس: "
+                         + " / ".join(ALLOWED))
+    if name == "detect":
+        return ["detect", "--json"]
+    if name == "dump-pit":
+        if not output:
+            raise ValueError("dump-pit محتاج مسار ناتج")
+        return ["dump-pit", "--output", output]
+    if name == "print-pit":
+        if not pit_file:
+            return ["print-pit"]
+        return ["print-pit", "--file", pit_file]
+    wanted = [f for f in (files or []) if f]
+    if not wanted:
+        raise ValueError("verify-md5 محتاج ملف واحد على الأقل من data/firmware")
+    return ["verify-md5", *wanted]
+
+
+def run(command: str, pit_file: str = "", files: list[str] | None = None,
+        serial: str = "", timeout: int = 1800) -> dict:
+    """يشغّل samloader كعملية منفصلة ويرجّع المخرجات."""
+    started = datetime.now()
+    out = {"ok": False, "command": command, "returncode": None, "output": "",
+           "error": "", "dump_file": "", "device": {}, "seconds": 0.0, "argv": []}
+    name = (command or "").strip()
+    if name in FORBIDDEN or name not in ALLOWED:
+        out["error"] = (f"الأمر «{name or '(فاضي)'}» مقفول في الأداة — قراءة بس: "
+                        + " / ".join(ALLOWED))
+        return out
+    binary = find_binary()
+    if not binary:
+        out["error"] = status()["message"]
+        return out
+
+    output_path = ""
+    resolved_pit = ""
+    resolved_files: list[str] = []
+    try:
+        if name == "dump-pit":
+            stamp = started.strftime("%Y%m%d-%H%M%S")
+            safe_serial = "".join(ch for ch in (serial or "") if ch.isalnum() or ch in "-_")[:24]
+            folder = PIT_DIR / f"{safe_serial or 'unknown'}-{stamp}"
+            folder.mkdir(parents=True, exist_ok=True)
+            output_path = str(folder / "pit.bin")
+            out["dump_file"] = output_path
+        elif name == "print-pit" and pit_file:
+            resolved_pit = safe_path(PIT_DIR, pit_file, (".pit", ".bin"))
+        elif name == "verify-md5":
+            for item in (files or []):
+                resolved_files.append(safe_path(FIRMWARE_DIR, item, (".tar.md5", ".md5")))
+        commands = build_commands(name, resolved_pit, resolved_files, output_path)
+    except ValueError as exc:
+        out["error"] = str(exc)
+        return out
+
+    argv = [binary, *commands]
+    out["argv"] = argv
+    try:
+        proc = subprocess.run(argv, cwd=str(TOOLS_DIR), capture_output=True, text=True,
+                              timeout=timeout, encoding="utf-8", errors="replace")
+    except subprocess.TimeoutExpired:
+        out["error"] = f"samloader اتأخر أكتر من {timeout // 60} دقيقة — اتقطع."
+        out["seconds"] = round((datetime.now() - started).total_seconds(), 1)
+        return out
+    except OSError as exc:
+        out["error"] = f"تعذّر تشغيل samloader: {exc}"
+        return out
+
+    text = scrub_serials(((proc.stdout or "") + (proc.stderr or "")).strip())
+    out.update(ok=proc.returncode == 0, returncode=proc.returncode, output=text[-8000:],
+               seconds=round((datetime.now() - started).total_seconds(), 1))
+    if name == "detect" and out["ok"]:
+        device = {}
+        for line in (proc.stdout or "").splitlines():
+            line = line.strip()
+            if line.startswith("{"):
+                try:
+                    device = json.loads(line)
+                except ValueError:
+                    device = {}
+        if device:
+            out["device"] = {"model": str(device.get("modelName", ""))[:40],
+                             "serial": mask_serial(str(device.get("serialNumber", "")))}
+    if not out["ok"] and not out["error"]:
+        out["error"] = text[-600:] or f"كود الخروج {proc.returncode}"
+    return out

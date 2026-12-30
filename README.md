@@ -6,7 +6,7 @@
 An Arabic-first desktop tool for phone repair technicians: read the device, diagnose,
 clean up, and log every step — **fully local, no network connection at all**.
 
-- الإصدار / Version: **0.33.0**
+- الإصدار / Version: **0.34.0**
 - الترخيص / License: **GNU GPL v3** (انظر `LICENSE`)
 - Copyright (C) 2026 Mohamed Hagag
 
@@ -30,7 +30,7 @@ clean up, and log every step — **fully local, no network connection at all**.
 - **مفيش فلاش ولا مسح ولا فورمات** من البرنامج. مفيش تجاوز قفل/FRP/iCloud، ولا تغيير IMEI،
   ولا قراءة بيانات شخصية للمالك.
 - **مفيش تنزيل من الإنترنت** ولا تنصيب تلقائي لأي حاجة.
-- **مفيش أدوات حد تاني جوه الشحنة.** MTKClient و edl و spd_dump وغيرهم بتتحط في `tools/` بواسطة
+- **مفيش أدوات حد تاني جوه الشحنة.** MTKClient و edl و spd_dump و samloader وغيرهم بتتحط في `tools/` بواسطة
   المستخدم، والبرنامج بينفّذها **كعملية منفصلة** — كل أداة بترخيصها (انظر `CREDITS.md`).
 
 ### أدوات خارجية مدعومة — Supported external tools
@@ -40,6 +40,7 @@ clean up, and log every step — **fully local, no network connection at all**.
 | MTKClient | MediaTek BROM | قراءة/بارتيشنات | أي كتابة |
 | edl | Qualcomm EDL (9008) | `printgpt` / `gpt` / `r` / `rl` | أي كتابة |
 | spd_dump (spreadtrum_flash) | Spreadtrum/Unisoc | `r` / `read_part` / `read_parts` | `w` / `write_part` / `erase` … |
+| samloader (samloader-rs) | سامسونج (Download mode) | `detect` / `dump-pit` / `print-pit` / `verify-md5` | `download` / `check-update` / `flash` / `reboot-download` |
 
 كل أداة بتتحط في `tools/` بواسطة المستخدم، وبتتنفّذ كعملية منفصلة. اللودرات (loader / FDL1 / FDL2)
 من `tools/loaders` وإلزامية — البرنامج ما بينزّلش حاجة من النت.

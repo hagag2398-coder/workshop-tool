@@ -1,6 +1,8 @@
 # بيانات تشغيل محلية
 data/*
 !data/.gitkeep
+!data/firmware/
+!data/firmware/README.txt
 logs/
 adb-home/
 

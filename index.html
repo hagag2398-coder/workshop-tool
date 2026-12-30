@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أداة الورشة الموحدة v0.33</title>
+<title>أداة الورشة الموحدة v0.34</title>
 <style>
 
 :root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--warn:#fbbf24;--ok:#34d399;--bad:#f87171;--line:#334155}
@@ -204,7 +204,7 @@ button{font:inherit}
 <body>
 <div class="shell">
   <div class="side">
-  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.33</span></div>
+  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.34</span></div>
   <div class="nav">
     <a data-sec="sec-home"><span class="dot"></span> قراءة الجهاز</a>
     <div class="sec">أقسام حسب النوع</div>
@@ -277,6 +277,30 @@ button{font:inherit}
   <div class="readgrid" id="cards-sec-samsung" hidden></div>
   <div class="card"><h3>الجهاز الحالي</h3><div class="devsum muted">اقرا الجهاز من الرئيسية وهيظهر هنا.</div></div>
   <div class="card"><h3>وضع Download — خطوات</h3><ol class="steps"><li>افصل الكابل واطفي الجهاز.</li><li>اضغط Volume Down + Power (بعض الموديلات + Home) ووصّل الكابل.</li><li>اضغط Volume Up للموافقة على التحذير.</li><li>لو ويندوز ما عرفش الجهاز: درايفر سامسونج من قسم الدرايفرات.</li></ol><p class="note">في الوضع ده adb مش شغال — القراءة تكون بـOdin/Heimdall.</p></div>
+  <div class="card">
+    <h3>samloader (سامسونج) — قراءة بس</h3>
+    <p class="muted">samloader (samloader-rs) أداة خارجية في <span dir="ltr">tools/samloader</span> —
+      بنشغّلها كعملية منفصلة، مفيش كود منقول. <b>قراءة بس</b>: detect / dump-pit / print-pit / verify-md5.
+      التنزيل من سيرفرات سامسونج والفلاش والـreboot كلهم <b>مقفولين</b>.</p>
+    <p class="muted small" id="sl-line">بيقرا حالة الأدوات…</p>
+    <div class="row">
+      <button class="btn small" onclick="slStatus()">افحص الأدوات</button>
+      <button class="btn small" onclick="slRun('detect')">افحص الجهاز (detect)</button>
+      <button class="btn small" onclick="slRun('dump-pit')">اقرا PIT (dump-pit)</button>
+      <button class="btn small" onclick="slOpenFolder()">افتح مجلد samloader</button>
+    </div>
+    <div class="row">
+      <label>ملف PIT محفوظ <select id="sl-pit"></select></label>
+      <button class="btn small" onclick="slRun('print-pit')">اطبع PIT (print-pit)</button>
+    </div>
+    <div class="row">
+      <label>ملفات الفيرموير في <span dir="ltr">data/firmware</span>
+        <select id="sl-files" multiple size="4" style="min-width:280px"></select></label>
+      <button class="btn small" onclick="slRun('verify-md5')">تحقق MD5 (verify-md5)</button>
+    </div>
+    <div id="sl-steps"></div>
+    <pre id="sl-out" class="muted" dir="ltr"></pre>
+  </div>
   <h2 class="section-title-h">الأدوات والأوامر المتاحة</h2>
   <div id="mod-samsung"></div>
 </section>
@@ -655,6 +679,7 @@ document.querySelectorAll('.nav a[data-sec]').forEach(a => a.onclick = (ev) => {
   if (sec === 'sec-modes') safeCall('أدوات MTK', mtkStatus);
   if (sec === 'sec-modes') safeCall('أدوات edl', edlStatus);
   if (sec === 'sec-modes') safeCall('أدوات SPD', spdStatus);
+  if (sec === 'sec-samsung') safeCall('أدوات samloader', slStatus);
   try { history.replaceState(null, '', '#' + sec); } catch (e) {}
   window.scrollTo(0, 0);
 });
@@ -1152,6 +1177,79 @@ async function portCheck(kind){
   if (!r) { text.className = 'warn small'; text.textContent = 'الفحص فشل — جرّب تاني.'; return; }
   text.className = r.present ? 'ok small' : 'muted small';
   text.textContent = r.text || (r.present ? 'البورت ظاهر.' : 'البورت مش ظاهر.');
+}
+
+async function slStatus(){
+  const line = $('sl-line');
+  const steps = $('sl-steps');
+  if (line) { line.className = 'muted small'; line.textContent = 'بيقرا…'; }
+  let r = null;
+  try { r = await j('/api/samloader/status'); } catch (e) { r = null; }
+  if (!r) {
+    if (line) { line.className = 'warn small'; line.textContent = 'الفحص فشل — جرّب تاني.'; }
+    return;
+  }
+  if (line) {
+    line.className = r.ready ? 'ok small' : 'warn small';
+    line.textContent = r.message;
+  }
+  if (steps) {
+    steps.innerHTML = r.ready ? '' :
+      '<ol class="steps">' + (r.steps || []).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>';
+  }
+  const pit = $('sl-pit'), files = $('sl-files');
+  const opts = function(items, empty){
+    return (items && items.length) ? items.map(function(n){
+      return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+    }).join('') : '<option value="">(' + empty + ')</option>';
+  };
+  if (pit) pit.innerHTML = '<option value="">(من الجهاز مباشرة)</option>' + opts(r.pits, 'مفيش PIT محفوظ');
+  if (files) files.innerHTML = opts(r.firmware, 'مفيش ملفات .tar.md5 في data/firmware');
+}
+
+async function slRun(command){
+  const out = $('sl-out');
+  const sel = $('sl-files');
+  const files = [];
+  if (sel && sel.options) {
+    for (let i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].selected && sel.options[i].value) files.push(sel.options[i].value);
+    }
+  }
+  const body = {
+    command: command,
+    pit_file: ($('sl-pit') || {}).value || '',
+    files: files
+  };
+  if (out) { out.className = 'muted'; out.textContent = 'بيشتغل…'; }
+  let r;
+  try { r = await post('/api/samloader/run', body); }
+  catch (e) { r = {ok: false, error: 'العملية اتقطعت — جرّب تاني.'}; }
+  if (!out) return;
+  if (r.ok) {
+    out.className = 'ok';
+    let head = '✓ ' + command + (r.seconds ? ' — ' + r.seconds + ' ثانية' : '');
+    if (r.device && r.device.model) head += '\nالموديل: ' + r.device.model;
+    if (r.device && r.device.serial) head += '\nالسيريال: ' + r.device.serial + ' (مقنّع)';
+    if (r.dump_file) head += '\nملف PIT: ' + r.dump_file;
+    out.textContent = head + '\n\n' + (r.output || '(مفيش مخرجات)');
+  } else {
+    out.className = 'bad';
+    out.textContent = '⛔ ' + (r.error || 'فشل') +
+      ((r.returncode === null || r.returncode === undefined) ? '' : ' (exit ' + r.returncode + ')') +
+      '\n\n' + (r.output || '');
+  }
+}
+
+async function slOpenFolder(){
+  const line = $('sl-line');
+  let r;
+  try { r = await post('/api/tools/open', {target: 'samloader'}); }
+  catch (e) { r = {ok: false, error: 'مقدرتش أفتح الفولدر.'}; }
+  if (line) {
+    line.className = r.ok ? 'ok small' : 'warn small';
+    line.textContent = r.ok ? ('اتفتح: ' + r.path) : ('⛔ ' + (r.error || 'فشل'));
+  }
 }
 
 async function spdStatus(){

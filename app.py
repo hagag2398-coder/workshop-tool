@@ -42,6 +42,7 @@ import edl_tool
 import ios_modes
 import mtkclient_tool
 import python_env
+import samloader_tool
 import spd_tool
 import local_apps
 import usb_scan
@@ -50,7 +51,7 @@ from templates_data import FAULT_TEMPLATES
 
 BASE = Path(__file__).resolve().parent
 LOG_FILE = Path(os.environ.get("WORKSHOP_LOG_FILE") or (BASE / "logs" / "evidence-log.jsonl"))
-VERSION = "0.33.0"
+VERSION = "0.34.0"
 TYPED_CONFIRMATION = "أؤكد"
 # قد إيه بنستنى بعد أمر إعادة التشغيل قبل ما نقرا الحالة تاني
 MODE_WAIT_SECONDS = 1.5
@@ -743,10 +744,40 @@ def spd_run(payload: dict) -> dict:
     return result
 
 
+def samloader_run(payload: dict) -> dict:
+    """تشغيل samloader (أداة خارجية) — قراءة بس، وكل خطوة بتتسجل."""
+    serial = ""
+    try:
+        devices = store.load_devices()
+        if devices:
+            serial = str(devices[-1].get("serial_partial", "") or "")
+    except Exception:
+        serial = ""
+    command = str(payload.get("command", ""))
+    files = payload.get("files")
+    if not isinstance(files, list):
+        files = []
+    result = samloader_tool.run(
+        command,
+        pit_file=str(payload.get("pit_file", "")),
+        files=[str(f) for f in files],
+        serial=serial)
+    log_event("samloader-run", {"command": command,
+                                "pit_file": str(payload.get("pit_file", ""))[:80],
+                                "files": [str(f)[:80] for f in files][:10],
+                                "ok": result.get("ok"), "returncode": result.get("returncode"),
+                                "dump_file": result.get("dump_file", ""),
+                                "model": (result.get("device") or {}).get("model", ""),
+                                "output": (result.get("output") or "")[:200],
+                                "at": datetime.now().isoformat(timespec="seconds")})
+    return result
+
+
 def open_tools_folder(target: str = "tools") -> dict:
     """يفتح فولدر الأدوات في مستكشف الملفات — عشان المستخدم يحط MTKClient بنفسه."""
     paths = {"tools": mtkclient_tool.TOOLS_DIR, "edl": edl_tool.TOOLS_DIR,
-             "loaders": edl_tool.LOADERS_DIR, "spreadtrum": spd_tool.TOOLS_DIR}
+             "loaders": edl_tool.LOADERS_DIR, "spreadtrum": spd_tool.TOOLS_DIR,
+             "samloader": samloader_tool.TOOLS_DIR, "firmware": samloader_tool.FIRMWARE_DIR}
     if target not in paths:
         return {"ok": False, "error": "مسار غير معروف."}
     path = paths[target]
@@ -1258,6 +1289,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/apps":
             return self._json({"apps": local_apps.detect_all(),
                                "note": local_apps.platform_note()})
+        if path == "/api/samloader/status":
+            return self._json(samloader_tool.status())
         if path == "/api/spd/status":
             return self._json(spd_tool.status())
         if path == "/api/edl/status":
@@ -1351,6 +1384,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/device/mode":
             result = device_mode(str(payload.get("mode", "")))
             return self._json(result)
+        if path == "/api/samloader/status":
+            return self._json(samloader_tool.status())
+        if path == "/api/samloader/run":
+            return self._json(samloader_run(payload))
         if path == "/api/spd/status":
             return self._json(spd_tool.status())
         if path == "/api/spd/run":
