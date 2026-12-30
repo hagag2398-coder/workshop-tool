@@ -168,8 +168,8 @@ class UiWiringTests(unittest.TestCase):
         self.assertIn("بستنى بورت الـPreloader", INDEX)
 
     def test_version(self):
-        self.assertEqual(app.VERSION, "0.35.5")
-        self.assertIn("v0.35.5", INDEX)
+        self.assertEqual(app.VERSION, "0.36.0")
+        self.assertIn("v0.36", INDEX)
 
 
 if __name__ == "__main__":

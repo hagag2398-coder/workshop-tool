@@ -157,10 +157,10 @@ class SpreadtrumNoteTests(unittest.TestCase):
 
 class VersionTests(unittest.TestCase):
     def test_app_version(self):
-        self.assertIn('VERSION = "0.35.5"', APP)
+        self.assertIn('VERSION = "0.36.0"', APP)
 
     def test_readme_version(self):
-        self.assertIn("v0.35.5", README_AR.splitlines()[0])
+        self.assertIn("v0.36.0", README_AR.splitlines()[0])
 
 
 if __name__ == "__main__":
