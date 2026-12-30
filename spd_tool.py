@@ -13,6 +13,8 @@ import os
 import re
 import subprocess
 from datetime import datetime
+
+import local_time
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
@@ -114,7 +116,7 @@ def status() -> dict:
 
 
 def dump_dir_for(serial: str = "", now: datetime | None = None) -> Path:
-    stamp = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
+    stamp = (now or local_time.now()).strftime("%Y%m%d-%H%M%S")
     safe = "".join(ch for ch in (serial or "") if ch.isalnum() or ch in "-_")[:24]
     return DUMPS_DIR / "spd" / f"{safe or 'unknown'}-{stamp}"
 
@@ -152,7 +154,7 @@ def run(command: str, fdl1: str = "", fdl2: str = "", fdl1_addr: str = DEFAULT_F
         fdl2_addr: str = DEFAULT_FDL2_ADDR, partition: str = "", offset: str = "",
         size: str = "", list_file: str = "", serial: str = "", timeout: int = 3600) -> dict:
     """يشغّل spd_dump كعملية منفصلة ويرجّع المخرجات."""
-    started = datetime.now()
+    started = local_time.now()
     out = {"ok": False, "command": command, "returncode": None, "output": "",
            "error": "", "dump_dir": "", "seconds": 0.0, "argv": []}
     # الأمر الأول بالترتيب: أي محاولة كتابة/مسح تترفض بسبب الأمر نفسه،

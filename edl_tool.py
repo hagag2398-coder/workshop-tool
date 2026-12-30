@@ -13,6 +13,8 @@ import os
 import re
 import subprocess
 from datetime import datetime
+
+import local_time
 from pathlib import Path
 
 import python_env
@@ -107,7 +109,7 @@ def status() -> dict:
 
 
 def dump_dir_for(serial: str = "", now: datetime | None = None) -> Path:
-    stamp = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
+    stamp = (now or local_time.now()).strftime("%Y%m%d-%H%M%S")
     safe = "".join(ch for ch in (serial or "") if ch.isalnum() or ch in "-_")[:24]
     return DUMPS_DIR / "edl" / f"{safe or 'unknown'}-{stamp}"
 
@@ -138,7 +140,7 @@ def read_command(command: str, loader: str, partition: str = "",
 def run(command: str, loader: str = "", partition: str = "", serial: str = "",
         timeout: int = 1800) -> dict:
     """يشغّل edl كعملية منفصلة ويرجّع المخرجات."""
-    started = datetime.now()
+    started = local_time.now()
     out = {"ok": False, "command": command, "returncode": None, "output": "",
            "error": "", "dump_dir": "", "seconds": 0.0, "argv": [], "python": ""}
     info = status()

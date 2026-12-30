@@ -16,6 +16,8 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
+import local_time
+
 BASE = Path(__file__).resolve().parent
 TOOLS_DIR = Path(os.environ.get("WORKSHOP_SAMLOADER_DIR") or (BASE / "tools" / "samloader"))
 DATA_DIR = Path(os.environ.get("WORKSHOP_DATA_DIR") or (BASE / "data"))
@@ -30,6 +32,13 @@ FORBIDDEN = ("download", "check-update", "flash", "reboot-download", "fix-usb",
              "help", "erase", "nand-erase", "csc-code", "repartition")
 NAME_RE = re.compile(r"^[^/\\:*?\"<>|]{1,120}$")
 
+REBOOT_NOTE = ("تنبيه: samloader بيفتح جلسة Odin مع الجهاز، وبعد القراءة بيرجّعه من وضع "
+               "Download لوضع Normal تلقائيًا (Rebooting device). القراءة نفسها مش كتابة على "
+               "الفلاشة، بس الجهاز بيخرج من وضع Download.")
+
+# الأوامر اللي بتفتح جلسة مع الجهاز (وبالتالي بتعمل reboot بعدها)
+DEVICE_COMMANDS = ("dump-pit", "print-pit")
+
 INSTALL_STEPS = [
     "نزّل samloader-v3.0.0-windows-x86_64.zip من صفحة الإصدارات: " + BINARY_URL,
     "فك الضغط وحط samloader.exe جوه tools/samloader.",
@@ -37,6 +46,22 @@ INSTALL_STEPS = [
     "وصّل الجهاز في وضع Download، ودوس «افحص الجهاز».",
     "لتحقق ملفات الفيرموير: حط ملفات .tar.md5 في data/firmware.",
 ]
+
+
+# آخر سيريال كامل اتقرا من detect في نفس الجلسة (بيستخدم في اسم مجلد الـdump)
+_LAST_SERIAL = ""
+
+
+def remember_serial(serial: str) -> str:
+    global _LAST_SERIAL
+    text = (serial or "").strip()
+    if text:
+        _LAST_SERIAL = text
+    return _LAST_SERIAL
+
+
+def last_serial() -> str:
+    return _LAST_SERIAL
 
 
 def find_binary() -> str:
@@ -108,6 +133,27 @@ def scrub_serials(text: str) -> str:
                               text or "")
 
 
+PATH_SEG_RE = re.compile(r"(?<![\w-])([A-Za-z0-9]{5,})-(\d{8}-\d{6})(?![\w-])")
+
+
+def mask_path_serials(text: str) -> str:
+    """يقنّع السيريال اللي جوه اسم مجلد الـdump."""
+    return PATH_SEG_RE.sub(lambda m: mask_serial(m.group(1)) + "-" + m.group(2), text or "")
+
+
+def display_path(path: str) -> str:
+    """مسار قصير للعرض: نسبي لمجلد البرنامج، والسيريال مقنّع."""
+    if not path:
+        return ""
+    target = Path(path)
+    try:
+        rel = target.relative_to(BASE)
+    except ValueError:
+        # مجلد البيانات بره مجلد البرنامج (بيئة اختبار مثلًا): اسم المجلد + الملف
+        rel = Path(target.parent.name) / target.name
+    return mask_path_serials(os.sep.join(rel.parts))
+
+
 def status() -> dict:
     for folder in (FIRMWARE_DIR, PIT_DIR):
         try:
@@ -121,6 +167,7 @@ def status() -> dict:
            "firmware_dir": str(FIRMWARE_DIR), "firmware": firmware,
            "pit_dir": str(PIT_DIR), "pits": pits,
            "ready": bool(binary), "message": "", "steps": list(INSTALL_STEPS),
+           "reboot_note": REBOOT_NOTE,
            "url": REPO_URL, "binary_url": BINARY_URL,
            "allowed": list(ALLOWED), "refused": list(FORBIDDEN)}
     if not binary:
@@ -129,6 +176,29 @@ def status() -> dict:
     else:
         out["message"] = "samloader جاهز — قراءة بس (detect / dump-pit / print-pit / verify-md5)."
     return out
+
+
+def _detect_quietly(binary: str, timeout: int = 90) -> str:
+    """detect سريع لمعرفة السيريال (بيتسجل في ذاكرة الجلسة). بيرجّع السيريال أو فاضي."""
+    try:
+        proc = subprocess.run([binary, "detect", "--json"], cwd=str(TOOLS_DIR),
+                              capture_output=True, text=True, timeout=timeout,
+                              encoding="utf-8", errors="replace")
+    except (subprocess.TimeoutExpired, OSError):
+        return ""
+    if proc.returncode != 0:
+        return ""
+    for line in (proc.stdout or "").splitlines():
+        line = line.strip()
+        if line.startswith("{"):
+            try:
+                device = json.loads(line)
+            except ValueError:
+                continue
+            serial = str(device.get("serialNumber", "")).strip()
+            if serial:
+                return remember_serial(serial)
+    return ""
 
 
 def build_commands(command: str, pit_file: str = "", files: list[str] | None = None,
@@ -157,9 +227,10 @@ def build_commands(command: str, pit_file: str = "", files: list[str] | None = N
 def run(command: str, pit_file: str = "", files: list[str] | None = None,
         serial: str = "", timeout: int = 1800) -> dict:
     """يشغّل samloader كعملية منفصلة ويرجّع المخرجات."""
-    started = datetime.now()
+    started = local_time.now()
     out = {"ok": False, "command": command, "returncode": None, "output": "",
-           "error": "", "dump_file": "", "device": {}, "seconds": 0.0, "argv": []}
+           "error": "", "dump_file": "", "dump_display": "", "device": {}, "seconds": 0.0,
+           "argv": [], "reboot_note": "", "rebooted": False}
     name = (command or "").strip()
     if name in FORBIDDEN or name not in ALLOWED:
         out["error"] = (f"الأمر «{name or '(فاضي)'}» مقفول في الأداة — قراءة بس: "
@@ -175,12 +246,20 @@ def run(command: str, pit_file: str = "", files: list[str] | None = None,
     resolved_files: list[str] = []
     try:
         if name == "dump-pit":
+            known = (serial or "").strip() or last_serial()
+            if not known:
+                # مفيش سيريال معروف: بنقراه من detect الأول (قراءة بس) علشان اسم المجلد يبقى مفيد
+                quick = _detect_quietly(binary)
+                if quick:
+                    known = quick
+                    out["auto_detect"] = True
             stamp = started.strftime("%Y%m%d-%H%M%S")
-            safe_serial = "".join(ch for ch in (serial or "") if ch.isalnum() or ch in "-_")[:24]
+            safe_serial = "".join(ch for ch in known if ch.isalnum() or ch in "-_")[:24]
             folder = PIT_DIR / f"{safe_serial or 'unknown'}-{stamp}"
             folder.mkdir(parents=True, exist_ok=True)
             output_path = str(folder / "pit.bin")
             out["dump_file"] = output_path
+            out["dump_display"] = display_path(output_path)
         elif name == "print-pit" and pit_file:
             resolved_pit = safe_path(PIT_DIR, pit_file, (".pit", ".bin"))
         elif name == "verify-md5":
@@ -205,6 +284,9 @@ def run(command: str, pit_file: str = "", files: list[str] | None = None,
         return out
 
     text = scrub_serials(((proc.stdout or "") + (proc.stderr or "")).strip())
+    if name in DEVICE_COMMANDS:
+        out["reboot_note"] = REBOOT_NOTE
+        out["rebooted"] = "rebooting" in text.lower()
     out.update(ok=proc.returncode == 0, returncode=proc.returncode, output=text[-8000:],
                seconds=round((datetime.now() - started).total_seconds(), 1))
     if name == "detect" and out["ok"]:
@@ -217,6 +299,7 @@ def run(command: str, pit_file: str = "", files: list[str] | None = None,
                 except ValueError:
                     device = {}
         if device:
+            remember_serial(str(device.get("serialNumber", "")))
             out["device"] = {"model": str(device.get("modelName", ""))[:40],
                              "serial": mask_serial(str(device.get("serialNumber", "")))}
     if not out["ok"] and not out["error"]:

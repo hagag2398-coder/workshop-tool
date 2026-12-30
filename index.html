@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أداة الورشة الموحدة v0.35</title>
+<title>أداة الورشة الموحدة v0.35.1</title>
 <style>
 
 :root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--warn:#fbbf24;--ok:#34d399;--bad:#f87171;--line:#334155}
@@ -204,7 +204,7 @@ button{font:inherit}
 <body>
 <div class="shell">
   <div class="side">
-  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.35</span></div>
+  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.35.1</span></div>
   <div class="nav">
     <a data-sec="sec-home"><span class="dot"></span> قراءة الجهاز</a>
     <div class="sec">أقسام حسب النوع</div>
@@ -283,6 +283,9 @@ button{font:inherit}
       بنشغّلها كعملية منفصلة، مفيش كود منقول. <b>قراءة بس</b>: detect / dump-pit / print-pit / verify-md5.
       التنزيل من سيرفرات سامسونج والفلاش والـreboot كلهم <b>مقفولين</b>.</p>
     <p class="muted small" id="sl-line">بيقرا حالة الأدوات…</p>
+    <p class="warnbar" id="sl-reboot-note">تنبيه: samloader بيفتح جلسة Odin مع الجهاز، وبعد القراءة
+      بيرجّعه من وضع Download لوضع Normal تلقائيًا (Rebooting device). القراءة مش كتابة على الفلاشة،
+      بس الجهاز بيخرج من وضع Download لوحده.</p>
     <div class="row">
       <button class="btn small" onclick="slStatus()">افحص الأدوات</button>
       <button class="btn small" onclick="slRun('detect')">افحص الجهاز (detect)</button>
@@ -299,7 +302,7 @@ button{font:inherit}
       <button class="btn small" onclick="slRun('verify-md5')">تحقق MD5 (verify-md5)</button>
     </div>
     <div id="sl-steps"></div>
-    <pre id="sl-out" class="muted" dir="ltr"></pre>
+    <pre id="sl-out" class="muted" dir="ltr" hidden></pre>
   </div>
   <h2 class="section-title-h">الأدوات والأوامر المتاحة</h2>
   <div id="mod-samsung"></div>
@@ -1282,7 +1285,7 @@ async function slRun(command){
     pit_file: ($('sl-pit') || {}).value || '',
     files: files
   };
-  if (out) { out.className = 'muted'; out.textContent = 'بيشتغل…'; }
+  if (out) { out.hidden = false; out.className = 'muted'; out.textContent = 'بيشتغل…'; }
   let r;
   try { r = await post('/api/samloader/run', body); }
   catch (e) { r = {ok: false, error: 'العملية اتقطعت — جرّب تاني.'}; }
@@ -1292,7 +1295,9 @@ async function slRun(command){
     let head = '✓ ' + command + (r.seconds ? ' — ' + r.seconds + ' ثانية' : '');
     if (r.device && r.device.model) head += '\nالموديل: ' + r.device.model;
     if (r.device && r.device.serial) head += '\nالسيريال: ' + r.device.serial + ' (مقنّع)';
-    if (r.dump_file) head += '\nملف PIT: ' + r.dump_file;
+    if (r.dump_file) head += '\nملف PIT: ' + (r.dump_display || r.dump_file);
+    if (r.rebooted) head += '\n⚠ الجهاز اتعمله reboot تلقائي — خرج من وضع Download لوضع Normal.';
+    else if (r.reboot_note) head += '\n⚠ ' + r.reboot_note;
     out.textContent = head + '\n\n' + (r.output || '(مفيش مخرجات)');
   } else {
     out.className = 'bad';

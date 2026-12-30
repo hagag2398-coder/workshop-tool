@@ -11,6 +11,8 @@ from __future__ import annotations
 import os
 import subprocess
 from datetime import datetime
+
+import local_time
 from pathlib import Path
 
 import python_env
@@ -90,7 +92,7 @@ def read_command(command: str, dump_dir: str = "") -> tuple:
 
 def dump_dir_for(serial: str = "", now: datetime | None = None) -> Path:
     """مجلد الـdump: dumps/mtk/<السيريال>-<التاريخ والوقت>."""
-    stamp = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
+    stamp = (now or local_time.now()).strftime("%Y%m%d-%H%M%S")
     safe = "".join(ch for ch in (serial or "") if ch.isalnum() or ch in "-_")[:24]
     return DUMPS_DIR / "mtk" / f"{safe or 'unknown'}-{stamp}"
 
@@ -105,7 +107,7 @@ def _guard(argv: tuple) -> tuple:
 
 def run(command: str, serial: str = "", timeout: int = 900) -> dict:
     """يشغّل MTKClient كعملية منفصلة ويرجّع المخرجات."""
-    started = datetime.now()
+    started = local_time.now()
     out = {"ok": False, "command": command, "returncode": None, "output": "",
            "error": "", "dump_dir": "", "seconds": 0.0, "argv": []}
     info = status()
