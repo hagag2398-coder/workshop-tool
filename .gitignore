@@ -1,0 +1,18 @@
+# بيانات تشغيل محلية
+data/*
+!data/.gitkeep
+logs/
+adb-home/
+
+# أدوات ودرايفرات وملفات لودر — مش جزء من المستودع
+tools/*/*
+!tools/*/README.txt
+drivers/*
+!drivers/README-درايفرات.md
+
+# بايثون
+__pycache__/
+*.pyc
+
+# مخرجات
+*.zip

@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أداة الورشة الموحدة v0.32</title>
+<style>
+
+:root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--warn:#fbbf24;--ok:#34d399;--bad:#f87171;--line:#334155}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+header{padding:18px 16px 10px;text-align:center}
+h1{margin:0;font-size:1.45rem}
+.sub{color:var(--muted);font-size:.95rem;margin:4px 0 0}
+nav{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;max-width:960px;margin:auto}
+nav button{flex:0 0 auto;background:#1e293b;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:10px 16px;font-size:.95rem;min-height:44px;cursor:pointer}
+nav button.active{background:var(--accent);color:#082f49;font-weight:700;border-color:var(--accent)}
+main{max-width:960px;margin:auto;padding:0 16px 60px;display:grid;gap:16px}
+section{background:var(--card);border-radius:14px;padding:18px}
+section[hidden]{display:none}
+h2{margin-top:0;font-size:1.1rem;color:var(--accent)}
+h3{font-size:1rem;margin:14px 0 6px}
+button.primary{background:var(--accent);color:#082f49;border:0;border-radius:10px;padding:12px 22px;font-size:1rem;font-weight:700;cursor:pointer;min-height:48px}
+button.ghost{background:#0f172a;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-size:.95rem;cursor:pointer;min-height:44px}
+button.small{padding:8px 12px;font-size:.85rem;min-height:40px}
+label{display:block;margin:10px 0;font-size:.95rem}
+input[type=text],input[type=tel],input[type=number],select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0f172a;color:var(--text);font-size:1rem;font-family:inherit}
+textarea{min-height:72px;resize:vertical}
+pre{white-space:pre-wrap;background:#0f172a;padding:14px;border-radius:10px;overflow:auto;font-size:.9rem}
+.warn{color:var(--warn)}.muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--line);font-size:.85rem}
+.grid2{display:grid;gap:10px}
+@media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+.device{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:#0f172a}
+.device .head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.device ul{margin:8px 0;padding-inline-start:18px;font-size:.92rem}
+.device li{margin-bottom:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row input[type=text]{flex:1 1 180px}
+.tpl{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:#0f172a}
+.tpl ol{margin:8px 0;padding-inline-start:20px;font-size:.93rem}
+.tpl li{margin-bottom:4px}
+.tpl .head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tpl .head h3{margin:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{background:var(--line);border-radius:999px;padding:4px 10px;font-size:.8rem;color:var(--text)}
+a.chip{text-decoration:none;color:var(--accent)}
+.cmd{background:#0f172a;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem;overflow-x:auto}
+
+:root{
+  --bg:#0b1220; --panel:#111c2e; --card:#16233a; --line:#24344f; --text:#eaf2ff;
+  --muted:#8fa3bf; --accent:#38bdf8; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg); color:var(--text); font-family:system-ui,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;
+  font-size:15px; line-height:1.7; direction:rtl;
+}
+.app{display:grid; grid-template-columns:230px 1fr; min-height:100vh}
+/* الشريط الجانبي */
+aside{background:var(--panel); border-inline-start:1px solid var(--line); padding:16px 12px; position:sticky; top:0; height:100vh; overflow:auto}
+.brand{display:flex; align-items:center; gap:8px; margin:0 4px 14px}
+.brand b{font-size:16px}
+.badge{background:#0e2a3d; color:var(--accent); border:1px solid #1d4a63; border-radius:999px; padding:1px 8px; font-size:12px}
+.nav{display:flex; flex-direction:column; gap:4px}
+.nav a{
+  display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--text);
+  padding:9px 10px; border-radius:10px; border:1px solid transparent;
+}
+.nav a small{color:var(--muted); font-size:11px; margin-inline-start:auto}
+.nav a:hover{background:#16233a}
+.nav a.active{background:#0e2a3d; border-color:#1d4a63; color:#fff}
+.nav .dot{width:7px; height:7px; border-radius:50%; background:var(--muted)}
+.nav a.active .dot{background:var(--accent)}
+.nav .sec{color:var(--muted); font-size:11px; margin:14px 6px 4px}
+/* المحتوى */
+main{padding:22px 26px 60px; max-width:1080px}
+.topbar{display:flex; align-items:center; gap:12px; margin-bottom:18px}
+.topbar h1{font-size:19px; margin:0}
+.pill{border:1px solid var(--line); background:var(--card); border-radius:999px; padding:3px 10px; font-size:12px; color:var(--muted)}
+.pill b{color:var(--text)}
+.pill.ok{border-color:#1c5a44; color:#8ef0c8}
+.pill.warn{border-color:#5c4a12; color:#ffe08a}
+.back{margin-inline-start:auto; text-decoration:none; color:var(--accent); border:1px solid #1d4a63; background:#0e2a3d; border-radius:10px; padding:6px 12px; font-size:13px}
+/* الرئيسية */
+.readbox{
+  background:linear-gradient(180deg,#13233a,#101b2c); border:1px solid var(--line); border-radius:18px;
+  padding:34px 24px; text-align:center; margin-bottom:18px;
+}
+.readbox h2{margin:0 0 6px; font-size:22px}
+.readbox p{margin:0 0 20px; color:var(--muted)}
+.bigbtn{
+  font:inherit; font-size:22px; font-weight:800; color:#04212e; background:var(--accent);
+  border:0; border-radius:14px; padding:18px 46px; cursor:pointer; min-height:64px;
+  box-shadow:0 10px 24px rgba(56,189,248,.18);
+}
+.bigbtn:disabled{opacity:.6}
+.hint{color:var(--muted); font-size:12px; margin-top:12px}
+/* الكروت */
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px}
+.card h3{margin:0 0 10px; font-size:14px; color:var(--accent); display:flex; align-items:center; gap:8px}
+.card h3 span{color:var(--muted); font-weight:400; font-size:12px}
+table{width:100%; border-collapse:collapse}
+th,td{text-align:start; padding:6px 0; border-bottom:1px dashed #22314a; font-size:14px; vertical-align:top}
+th{color:var(--muted); font-weight:500; width:44%}
+td b{font-weight:700}
+td[dir=ltr],.mono{font-family:ui-monospace,Consolas,monospace; direction:ltr; unicode-bidi:embed}
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.chip{border:1px solid var(--line); background:#0e1a2b; border-radius:999px; padding:2px 10px; font-size:12px; color:var(--muted)}
+.chip.ok{border-color:#1c5a44; color:#8ef0c8}
+.chip.warn{border-color:#5c4a12; color:#ffe08a}
+.chip.bad{border-color:#5c1c1c; color:#ffb3b3}
+.actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+.btn{font:inherit; font-size:14px; padding:9px 16px; border-radius:10px; border:1px solid var(--line); background:#0e1a2b; color:var(--text); cursor:pointer}
+.btn.primary{background:var(--accent); color:#04212e; border-color:transparent; font-weight:700}
+.btn.ghost{background:transparent}
+.section-title{display:flex; align-items:center; gap:10px; margin:22px 0 10px}
+.section-title h2{font-size:17px; margin:0}
+.section-title .line{flex:1; height:1px; background:var(--line)}
+.note{color:var(--muted); font-size:12.5px}
+.steps{margin:0; padding-inline-start:18px}
+.steps li{margin-bottom:6px}
+.warnbar{border:1px solid #5c4a12; background:#241d07; color:#ffe08a; border-radius:12px; padding:10px 14px; font-size:13px; margin-bottom:14px}
+.okbar{border:1px solid #1c5a44; background:#0a2419; color:#8ef0c8; border-radius:12px; padding:10px 14px; font-size:13px; margin-bottom:14px}
+footer{color:var(--muted); font-size:12px; margin-top:26px}
+
+
+/* ---- هيكل الشاشة الجديد ---- */
+[hidden]{display:none !important}
+.shell{display:grid; grid-template-columns:236px 1fr; min-height:100vh}
+.side{background:var(--panel); border-inline-start:1px solid var(--line); padding:16px 12px; position:sticky; top:0; height:100vh; overflow:auto}
+.side .brand{display:flex; align-items:center; gap:8px; margin:0 4px 14px}
+.side .brand b{font-size:16px}
+.side .nav{display:flex; flex-direction:column; gap:4px}
+.side .nav a{display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--text); padding:9px 10px; border-radius:10px; border:1px solid transparent; cursor:pointer}
+.side .nav a small{color:var(--muted); font-size:11px; margin-inline-start:auto}
+.side .nav a:hover{background:var(--card)}
+.side .nav a.active{background:#0e2a3d; border-color:#1d4a63; color:#fff}
+.side .nav .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.side .nav a.active .dot{background:var(--accent)}
+.side .nav .sec{color:var(--muted); font-size:11px; margin:14px 6px 4px}
+.work{max-width:none; margin:0; padding:22px 26px 60px; display:block}
+.work section{background:transparent; border-radius:0; padding:0; margin:0 0 22px}
+.work section[hidden]{display:none}
+.topbar{display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap}
+.topbar h1{font-size:19px; margin:0; text-align:start}
+.back{margin-inline-start:auto; text-decoration:none; color:var(--accent); border:1px solid #1d4a63; background:#0e2a3d; border-radius:10px; padding:6px 12px; font-size:13px; cursor:pointer}
+.readbox{background:linear-gradient(180deg,#13233a,#101b2c); border:1px solid var(--line); border-radius:18px; padding:30px 24px; text-align:center; margin-bottom:16px}
+.readbox h2{margin:0 0 6px; font-size:21px; color:var(--text)}
+.readbox p{margin:0 0 18px; color:var(--muted)}
+.bigbtn{font:inherit; font-size:21px; font-weight:800; color:#04212e; background:var(--accent); border:0; border-radius:14px; padding:17px 44px; cursor:pointer; min-height:62px}
+.bigbtn:disabled{opacity:.65}
+.readgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px}
+.readgrid .card h3{margin:0 0 8px; font-size:14px; color:var(--accent)}
+.readgrid table th{width:46%}
+.tpl,.device{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px}
+.tpl .head,.device .head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+label{display:block; color:var(--muted); font-size:13px; margin:8px 0}
+input,textarea,select{width:100%; background:#0e1a2b; color:var(--text); border:1px solid var(--line); border-radius:9px; padding:9px 10px; font:inherit; margin-top:4px}
+input[type=checkbox]{width:auto; margin-inline-end:6px}
+textarea{min-height:70px}
+pre{background:#0a1524; border:1px solid var(--line); border-radius:10px; padding:10px; overflow:auto; font-size:12.5px; white-space:pre-wrap}
+details{margin:8px 0}
+summary{cursor:pointer; color:var(--accent)}
+.row{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0}
+.chip{display:inline-flex; align-items:center; gap:4px; border:1px solid var(--line); background:#0e1a2b; border-radius:999px; padding:2px 10px; font-size:12px; color:var(--muted); text-decoration:none}
+.cmd{background:#0a1524; border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-family:ui-monospace,Consolas,monospace; font-size:12.5px; margin:6px 0}
+.runbox{border:1px dashed var(--line); border-radius:10px; padding:10px; margin:8px 0}
+.small{font-size:12.5px; padding:6px 12px}
+button{font:inherit}
+.section-title-h{margin:20px 0 10px; font-size:16px; color:var(--text)}
+.okbar{background:#052e1f; border:1px solid #14532d; color:#bbf7d0; border-radius:12px; padding:10px 14px; font-size:13.5px; margin-bottom:14px}
+.warnbar{background:#2b2107; border:1px solid #78350f; color:#fde68a; border-radius:12px; padding:10px 14px; font-size:13.5px; margin-bottom:14px}
+.pill{border:1px solid var(--line); background:#0e1a2b; border-radius:999px; padding:4px 12px; font-size:12.5px; color:var(--muted)}
+.readbox .hint{color:var(--muted); font-size:12.5px; margin-top:14px}
+.card table{width:100%; border-collapse:collapse; font-size:13.5px}
+.card table th{text-align:start; font-weight:500; color:var(--muted); padding:4px 0}
+.card table td{padding:4px 0; text-align:end}
+.card .note{color:var(--muted); font-size:12.5px; margin:8px 0 0}
+.chips{display:flex; gap:6px; flex-wrap:wrap; margin:6px 0}
+.steps{margin:6px 0 0; padding-inline-start:18px}
+.tpl.suspicious{border-color:#78350f; background:#1b1508}
+.warnchip{border-color:#78350f; color:#fde68a; background:#2b2107}
+.adbline{display:flex; gap:8px; justify-content:center; align-items:center; margin-top:14px; font-size:13.5px; color:var(--muted)}
+.adbline .dot{width:9px; height:9px; border-radius:50%; background:var(--muted); flex:0 0 auto}
+.adbline.good{color:#bbf7d0}
+.adbline.good .dot{background:var(--ok)}
+.adbline.warn{color:#fde68a}
+.adbline.warn .dot{background:var(--warn)}
+.adbline.bad{color:#fecaca}
+.adbline.bad .dot{background:var(--bad)}
+.row input, .row select{flex:1 1 220px; width:auto; margin-top:0}
+.row .btn, .row .chip, .row a{flex:0 0 auto}
+.btn{display:inline-flex; align-items:center; text-decoration:none; background:#0e1a2b; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:9px 16px; cursor:pointer}
+.btn.primary{background:var(--accent); color:#04212e; border-color:var(--accent); font-weight:700}
+.btn.ghost{background:transparent}
+.btn.small{padding:6px 12px; font-size:12.5px}
+
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="side">
+  <div class="brand"><b>أداة الورشة</b> <span class="badge">v0.32</span></div>
+  <div class="nav">
+    <a data-sec="sec-home"><span class="dot"></span> قراءة الجهاز</a>
+    <div class="sec">أقسام حسب النوع</div>
+    <a data-sec="sec-samsung"><span class="dot"></span> سامسونج</a>
+    <a data-sec="sec-xiaomi"><span class="dot"></span> شاومي</a>
+    <a data-sec="sec-qualcomm"><span class="dot"></span> كوالكوم</a>
+    <a data-sec="sec-mediatek"><span class="dot"></span> ميديا تيك</a>
+    <a data-sec="sec-iphone"><span class="dot"></span> آيفون</a>
+    <div class="sec">شغل الورشة</div>
+    <a data-sec="sec-modes"><span class="dot"></span> أوضاع الجهاز</a>
+    <a data-sec="sec-ads"><span class="dot"></span> الإعلانات المشبوهة</a>
+    <a data-sec="sec-diagnose"><span class="dot"></span> التشخيص</a>
+    <a data-sec="sec-drivers"><span class="dot"></span> الدرايفرات</a>
+    <a data-sec="sec-devices"><span class="dot"></span> سجل الأجهزة</a>
+    <a data-sec="sec-log"><span class="dot"></span> السجل</a>
+    <a data-sec="sec-advanced"><span class="dot"></span> تنفيذ متقدم</a>
+  </div>
+</div>
+  <main class="work">
+
+    <section id="sec-home">
+      <div class="topbar">
+        <h1>قراءة الجهاز</h1>
+        <span class="pill" id="home-pill">الوضع: <b>—</b></span>
+      </div>
+      <div class="readbox">
+        <h2>اقرأ كل بيانات الجهاز</h2>
+        <p>دوسة واحدة: الموديل، النظام، الحماية، البطارية، التخزين، الشبكة. بدون أي تأكيد.</p>
+        <button class="bigbtn" id="read-btn" onclick="readDevice()">اقرأ الجهاز</button>
+        <div class="adbline" id="adb-line"><span class="dot"></span> جارٍ فحص ADB…</div>
+        <div class="hint">بيشتغل في وضع ADB أو Fastboot. لو الجهاز على درايفر نقل الملفات بس، هيقرا اللي ويندوز شايفه.</div>
+        <div class="row" id="adb-fix" hidden style="justify-content:center;margin-top:10px">
+          <button class="btn small" onclick="repairAdb()">أصلح اتصال ADB</button>
+        </div>
+        <details id="adb-raw-wrap" hidden style="text-align:start;margin-top:12px">
+          <summary>مخرجات ADB كما هي</summary>
+          <pre id="adb-raw" dir="ltr"></pre>
+        </details>
+      </div>
+      <div class="muted" id="read-bar">لسه ما اقراش.</div>
+      <div class="readgrid" id="read-cards"></div>
+      <div class="actions" id="read-actions" hidden>
+        <button class="btn primary" onclick="gotoSection('sec-devices')">تقرير للعميل / إيصال</button>
+        <button class="btn" onclick="gotoSection('sec-samsung')">افتح قسم سامسونج</button>
+        <button class="btn ghost" onclick="readUsbOnly()">اقرأ من ويندوز (بدون ADB)</button>
+      </div>
+      <div id="usbOut" class="muted"></div>
+      <details>
+        <summary>أدوات الاتصال (adb / fastboot) — اختيارية</summary>
+        <p class="muted">أدوات الاتصال اختيارية. تسجيل الأجهزة والإيصال والتقرير وقوالب الأعطال شغالين من غيرها.
+        لو حبيت تقرا جهاز، حط adb.exe و fastboot.exe و AdbWinApi.dll و AdbWinUsbApi.dll جنب البرنامج.</p>
+        <div id="tools" class="muted">جارٍ الفحص…</div>
+        <h3>الوحدات المتقدمة</h3>
+        <div id="advSummary" class="muted">جارٍ الفحص…</div>
+        <div id="mod-adb"></div>
+      </details>
+      <details>
+        <summary>تفاصيل القراءة الخام</summary>
+        <p id="state" class="muted"></p>
+        <pre id="report">لم يتم الفحص بعد.</pre>
+        <p id="next" class="warn"></p>
+        <button class="btn small" onclick="scan()">افحص بالطريقة القديمة</button>
+        <pre id="read-raw" class="muted"></pre>
+      </details>
+    </section>
+
+    <section id="sec-samsung" hidden>
+  <div class="topbar"><h1>سامسونج</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
+  <div class="okbar autobar" hidden></div>
+  <div class="readgrid" id="cards-sec-samsung" hidden></div>
+  <div class="card"><h3>الجهاز الحالي</h3><div class="devsum muted">اقرا الجهاز من الرئيسية وهيظهر هنا.</div></div>
+  <div class="card"><h3>وضع Download — خطوات</h3><ol class="steps"><li>افصل الكابل واطفي الجهاز.</li><li>اضغط Volume Down + Power (بعض الموديلات + Home) ووصّل الكابل.</li><li>اضغط Volume Up للموافقة على التحذير.</li><li>لو ويندوز ما عرفش الجهاز: درايفر سامسونج من قسم الدرايفرات.</li></ol><p class="note">في الوضع ده adb مش شغال — القراءة تكون بـOdin/Heimdall.</p></div>
+  <h2 class="section-title-h">الأدوات والأوامر المتاحة</h2>
+  <div id="mod-samsung"></div>
+</section>
+
+    <section id="sec-xiaomi" hidden>
+  <div class="topbar"><h1>شاومي</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
+  <div class="okbar autobar" hidden></div>
+  <div class="readgrid" id="cards-sec-xiaomi" hidden></div>
+  <div class="card"><h3>الجهاز الحالي</h3><div class="devsum muted">اقرا الجهاز من الرئيسية وهيظهر هنا.</div></div>
+  <div class="card"><h3>شاومي / ريدمي / POCO</h3><p class="note">أجهزة شاومي بتتقسم بين ميديا تيك وكوالكوم حسب الموديل. أوامر القراءة والنسخ موجودة في قسمي «ميديا تيك» و«كوالكوم».</p><div class="actions"><button class="btn" onclick="gotoSection('sec-mediatek')">افتح ميديا تيك</button><button class="btn" onclick="gotoSection('sec-qualcomm')">افتح كوالكوم</button></div></div>
+  <h2 class="section-title-h">الأدوات والأوامر المتاحة</h2>
+  <div id="mod-xiaomi"></div>
+</section>
+
+    <section id="sec-qualcomm" hidden>
+  <div class="topbar"><h1>كوالكوم</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
+  <div class="okbar autobar" hidden></div>
+  <div class="readgrid" id="cards-sec-qualcomm" hidden></div>
+  <div class="card"><h3>الجهاز الحالي</h3><div class="devsum muted">اقرا الجهاز من الرئيسية وهيظهر هنا.</div></div>
+  
+  <h2 class="section-title-h">الأدوات والأوامر المتاحة</h2>
+  <div id="mod-qualcomm"></div>
+</section>
+    <section id="sec-mediatek" hidden>
+  <div class="topbar"><h1>ميديا تيك</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
+  <div class="okbar autobar" hidden></div>
+  <div class="readgrid" id="cards-sec-mediatek" hidden></div>
+  <div class="card"><h3>الجهاز الحالي</h3><div class="devsum muted">اقرا الجهاز من الرئيسية وهيظهر هنا.</div></div>
+  
+  <h2 class="section-title-h">الأدوات والأوامر المتاحة</h2>
+  <div id="mod-mediatek"></div>
+</section>
+    <section id="sec-iphone" hidden>
+  <div class="topbar"><h1>آيفون</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
+  <div class="okbar autobar" hidden></div>
+  <div class="readgrid" id="cards-sec-iphone" hidden></div>
+  <div class="card"><h3>الجهاز الحالي</h3><div class="devsum muted">اقرا الجهاز من الرئيسية وهيظهر هنا.</div></div>
+
+  <div class="card" id="ios-tools" hidden>
+    <h3>فحص التغطية عند Apple</h3>
+    <p class="muted">السيريال الكامل بيظهر هنا بس — في تقرير العميل بيظهر مقنّع. انسخه والصقه في صفحة Apple الرسمية. الخدمة دي مجانية وبدون تسجيل.</p>
+    <input type="text" id="ios-serial" dir="ltr" readonly style="margin-bottom:8px">
+    <div class="row">
+      <button class="btn" onclick="copySerial()">انسخ السيريال</button>
+      <a class="btn primary" href="https://checkcoverage.apple.com/" target="_blank" rel="noopener">افحص بالسيريال على Apple</a>
+    </div>
+    <p class="note" id="ios-copy-msg"></p>
+    <p class="note">مفيش أي خدمة مدفوعة ولا API بفلوس في القسم ده.</p>
+  </div>
+  <div class="card">
+    <h3>3uTools</h3>
+    <div id="app-3utools" class="muted">جارٍ الفحص…</div>
+  </div>
+  <div class="card">
+    <h3>قراءة الآيفون — إيه اللي محتاج</h3>
+    <ul class="steps">
+      <li>أدوات libimobiledevice (مجانية ومفتوحة) — <span dir="ltr">idevice_id</span> و <span dir="ltr">ideviceinfo</span> في PATH.</li>
+      <li>على ويندوز: Apple Devices أو iTunes علشان الدرايفر.</li>
+      <li>وصّل الكابل، وافتح شاشة الآيفون، واضغط «ثق» على الكمبيوتر.</li>
+      <li>لو الأدوات مش متسطبة، الرسالة هتقول كده — والبرنامج شغال عادي من غيرها.</li>
+    </ul>
+    <p class="note">قراءة بس: موديل، إصدار iOS، التنشيط، البطارية، التخزين. مفيش IMEI ولا UDID ولا أي كتابة على الجهاز.</p>
+    <p class="note"><a href="https://libimobiledevice.org/" target="_blank" rel="noopener" dir="ltr">libimobiledevice.org</a></p>
+  </div>  
+  <h2 class="section-title-h">الأدوات والأوامر المتاحة</h2>
+  <div id="mod-iphone"></div>
+</section>
+
+    <section id="sec-modes" hidden>
+      <div class="topbar"><h1>أوضاع الجهاز</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
+      <div class="card">
+        <p class="muted">إعادة تشغيل الجهاز لوضع مختلف. <b>إعادة تشغيل بس</b> — مفيش مسح ولا فلاش ولا أي كتابة على الجهاز.</p>
+        <div class="row">
+          <button class="btn" onclick="modeAsk('download')">وضع الداونلود (Odin)</button>
+          <button class="btn" onclick="modeAsk('recovery')">ريكفري</button>
+          <button class="btn" onclick="modeAsk('bootloader')">بوتلودر / فاست بوت</button>
+          <button class="btn" onclick="modeAsk('edl')">EDL — كوالكوم</button>
+          <button class="btn" onclick="modeAsk('mtk')">BROM / Preloader — MTK</button>
+        </div>
+        <p class="muted small" id="edl-driver-line">
+          <button class="btn small" onclick="portCheck('edl')">افحص درايفر 9008</button>
+          <span id="edl-driver-text">لسه ما افحصتش.</span>
+        </p>
+        <p class="muted small">
+          <button class="btn small" onclick="portCheck('mtk')">افحص بورت MTK</button>
+          <span id="mtk-port-text">لسه ما افحصتش.</span>
+        </p>
+        <p class="muted small" id="modes-line"></p>
+        <div id="mode-confirm"></div>
+        <p id="mode-result" class="muted"></p>
+      </div>
+      <div class="card">
+        <h3>Qualcomm — EDL (edl)</h3>
+        <p class="muted">edl (bkerler) أداة خارجية في <span dir="ltr">tools/edl</span> —
+          بنشغّلها كعملية منفصلة، مفيش كود منقول. <b>قراءة بس</b>: printgpt / gpt / r / rl.
+          اللودر <b>إلزامي</b> من <span dir="ltr">tools/loaders</span> — البرنامج ما بينزّلش
+          لودرات ولا بيتصل بالنت.</p>
+        <p class="muted small" id="edl-line">بيقرا حالة الأدوات…</p>
+        <div class="row">
+          <button class="btn small" onclick="edlStatus()">افحص الأدوات</button>
+          <select id="edl-loader"></select>
+          <button class="btn small" onclick="edlRun('printgpt')">اقرا البارتيشنات (printgpt)</button>
+          <button class="btn small" onclick="edlRun('gpt')">جدول GPT</button>
+          <button class="btn small" onclick="edlRun('rl')">dump كامل (rl)</button>
+          <button class="btn small" onclick="edlOpenFolder('edl')">افتح مجلد edl</button>
+          <button class="btn small" onclick="edlOpenFolder('loaders')">افتح مجلد اللودرات</button>
+        </div>
+        <div id="edl-steps"></div>
+        <pre id="edl-out" class="muted" dir="ltr"></pre>
+      </div>
+      <div class="card">
+        <h3>MTK — BROM (MTKClient)</h3>
+        <p class="muted">MTKClient بيشتغل كأداة خارجية في <span dir="ltr">tools/mtkclient</span> —
+          إحنا بنشغّله كعملية منفصلة، ومش بنسحب كوده جوه البرنامج. <b>قراءة بس</b>: جدول البارتيشنات
+          وdump كامل. مفيش أي كتابة أو مسح أو فك بوتلودر هنا.</p>
+        <p class="muted small" id="mtk-line">بيقرا حالة الأدوات…</p>
+        <div class="row">
+          <button class="btn small" onclick="mtkStatus()">افحص الأدوات</button>
+          <button class="btn small" onclick="mtkRun('printgpt')">اقرا البارتيشنات (printgpt)</button>
+          <button class="btn small" onclick="mtkRun('rl')">اعمل dump كامل (rl)</button>
+          <button class="btn small" onclick="mtkOpenFolder()">افتح مجلد الأدوات</button>
+        </div>
+        <div id="mtk-steps"></div>
+        <pre id="mtk-out" class="muted" dir="ltr"></pre>
+      </div>
+      <div class="card">
+        <h3>الآيفون</h3>
+        <p class="muted">قراءة الوضع وإدخال Recovery بس — مفيش restore ولا مسح ولا فلاش.</p>
+        <div class="row">
+          <button class="btn small" onclick="iosState()">اقرا وضع الآيفون</button>
+          <button class="btn small" onclick="iosAskRecovery()">ريكفري (ideviceenterrecovery)</button>
+        </div>
+        <p class="muted small" id="ios-line">لسه ما قريتش.</p>
+        <div id="ios-confirm"></div>
+        <h3>DFU — خطوة بخطوة</h3>
+        <p class="note" id="ios-dfu-note">DFU مش بيتدخل بأمر. اقرا وضع الآيفون الأول، وبعدها كل خطوة ليها مؤقت، والأداة بتتحقق من الوضع بعدها لوحدها.</p>
+        <div id="ios-dfu-steps"></div>
+        <div class="row">
+          <button class="btn small" onclick="iosState()">افحص الحالة</button>
+          <button class="btn small" onclick="dfuReset()">ابدأ من الأول</button>
+        </div>
+        <p class="warn small" id="dfu-warn"></p>
+      </div>
+    </section>
+
+    <section id="sec-ads" hidden>
+      <div class="topbar"><h1>الإعلانات المشبوهة</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
+      <div class="card">
+        <p class="muted">بيدوّر على تطبيقات المستخدم اللي بتظهر فوق التطبيقات، أو بتقرا الإشعارات ومالهاش أيقونة، أو اتثبتت قريب ومالهاش أيقونة. تطبيقات النظام مش بتتلمس خالص.</p>
+        <p class="note">التطبيقات المسبقة من الشركة كتير منها ملهاش مصدر متجر — دي مش مشكلة في حد ذاتها، وبتظهر كمعلومة مش تنبيه.</p>
+        <div class="row">
+          <button class="btn primary" onclick="scanAds()">افحص التطبيقات</button>
+          <span class="muted small" id="ads-line">لسه ما افحصتش.</span>
+        </div>
+        <div id="ads-summary"></div>
+        <div class="row">
+          <button class="btn small" onclick="adsIconDebug()">اعرض مخرجات فحص الأيقونات</button>
+          <span class="muted small" id="ads-icon-line"></span>
+        </div>
+      </div>
+      <div class="card" id="ads-icon-card" hidden>
+        <h3>مخرجات فحص الأيقونات</h3>
+        <p class="muted small">الأمر اللي اتنفذ حرفيًا، كود الخروج، وأول أسطر المخرجات — عشان نبني الصيغة الصح من جهازك.</p>
+        <pre id="ads-icon-out" class="muted" dir="ltr"></pre>
+      </div>
+      <div id="ads-list"></div>
+      <div class="card" id="ads-out-card" hidden>
+        <h3>خطوات آخر عملية</h3>
+        <pre id="ads-out" class="muted"></pre>
+      </div>
+    </section>
+
+    <section id="sec-diagnose" hidden>
+      <div class="topbar"><h1>التشخيص</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
+      <div class="card"><h3>قوالب الأعطال</h3><p class="muted">خطوات استرشادية للفني. مفيش أمر كتابة أو تفليش جوه أي قالب.</p><div id="templates"></div></div>
+    </section>
+
+    <section id="sec-drivers" hidden>
+      <div class="topbar"><h1>الدرايفرات</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
+      <div class="card">
+        <p class="warn" id="drvWarn"></p>
+        <p class="muted" id="drvNote">جارٍ فحص الدرايفرات…</p>
+        <div id="drvList"></div>
+        <h3>أجهزة عليها درايفر ناقص</h3>
+        <p class="muted small" id="drvProblemsNote">بيقرا من إدارة أجهزة ويندوز: الأجهزة اللي حالتها مش OK.</p>
+        <div id="drvProblems"></div>
+        <h3>روابط رسمية</h3>
+        <p class="muted small" id="drvLinksNote"></p>
+        <div id="drvLinks"></div>
+        <h3>مجلد الدرايفرات</h3>
+        <p class="muted">حط أي ملف <span dir="ltr">.exe / .msi / .inf</span> في المجلد ده وهيظهر هنا. البرنامج ما بينزّلش حاجة من النت.</p>
+        <p class="muted" dir="ltr" id="drvPath"></p>
+        <div id="drvFiles"></div>
+      </div>
+    </section>
+
+    <section id="sec-devices" hidden>
+      <div class="topbar"><h1>سجل الأجهزة</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
+      <div class="card">
+        <details><summary>بيانات الورشة (بتظهر على الإيصال والتقرير)</summary>
+          <div class="grid2">
+            <label>اسم الورشة <input type="text" id="shop-name"></label>
+            <label>تليفون الورشة <input type="tel" id="shop-phone"></label>
+          </div>
+          <button class="btn small" onclick="saveShop()">حفظ</button> <span id="shop-msg" class="ok"></span>
+        </details>
+        <h3>جهاز جديد دخل الورشة</h3>
+        <div class="grid2">
+          <label>الموديل <input type="text" id="d-model" placeholder="Redmi Note 9 / SM-A515F"></label>
+          <label>سيريال (أول وآخر أرقام بس) <input type="text" id="d-serial" placeholder="3F…9A"></label>
+          <label>اسم العميل (اختياري) <input type="text" id="d-name"></label>
+          <label>تليفون العميل (اختياري) <input type="tel" id="d-phone" placeholder="01xxxxxxxxx"></label>
+        </div>
+        <label>قالب العطل <select id="d-template"><option value="">— اختر أو اكتب العطل تحت —</option></select></label>
+        <label>وصف العطل بكلام العميل <textarea id="d-fault"></textarea></label>
+        <h3>حالة الجهاز وقت الاستلام</h3>
+        <div id="d-checks">
+          <label><input type="checkbox" value="شاشة مكسورة"> شاشة مكسورة</label>
+          <label><input type="checkbox" value="خدوش في الجسم"> خدوش في الجسم</label>
+          <label><input type="checkbox" value="ضهر مكسور"> ضهر مكسور</label>
+          <label><input type="checkbox" value="آثار مياه"> آثار مياه</label>
+          <label><input type="checkbox" value="مش بيفتح"> مش بيفتح</label>
+          <label><input type="checkbox" value="اتفتح قبل كده"> اتفتح قبل كده</label>
+        </div>
+        <div class="grid2">
+          <label>ملاحظات على الحالة <input type="text" id="d-cond"></label>
+          <label>الملحقات <input type="text" id="d-acc"></label>
+          <label>السعر المتفق عليه <input type="text" inputmode="decimal" id="d-price"></label>
+          <label>العربون / المدفوع <input type="text" inputmode="decimal" id="d-paid"></label>
+        </div>
+        <button class="btn primary" onclick="addDevice()">سجّل الجهاز</button>
+        <p id="d-msg" class="ok"></p>
+      </div>
+      <div class="card">
+        <h3>الحساب والتنبيهات</h3>
+        <div id="summary" class="muted">—</div>
+        <div id="alerts"></div>
+        <h3>الأجهزة المسجلة</h3>
+        <div class="row">
+          <input type="text" id="d-search" placeholder="دوّر بالاسم أو التليفون أو الموديل أو رقم المتابعة" oninput="filterDevices()">
+          <select id="d-filter" onchange="filterDevices()">
+            <option value="">كل الأجهزة</option>
+            <option value="in">لسه في الورشة</option>
+            <option value="ready">خلص ولسه ما اتسلمش</option>
+            <option value="out">اتسلم</option>
+          </select>
+          <a class="chip" href="/api/export.csv">تصدير CSV (Excel)</a>
+          <a class="chip" href="/api/backup">نسخة احتياطية</a>
+        </div>
+        <label>استرجاع نسخة احتياطية (بيضيف الناقص بس) <input type="file" id="restoreFile" accept=".json" onchange="restoreBackup()"></label>
+        <p id="restoreMsg" class="muted"></p>
+        <div id="devices" class="muted">جارٍ التحميل…</div>
+      </div>
+    </section>
+
+    <section id="sec-log" hidden>
+      <div class="topbar"><h1>السجل</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
+      <div class="card"><button class="btn small" onclick="loadLog()">حدّث السجل</button><pre id="log">—</pre></div>
+    </section>
+
+    <section id="sec-advanced" hidden>
+      <div class="topbar"><h1>تنفيذ متقدم (مقفول)</h1><a class="back" onclick="gotoSection('sec-home')">→ الرئيسية</a></div>
+      <div class="card">
+        <p class="warn">الفورمات والفلاش لسه محاكاة فقط — مفيش تنفيذ حقيقي. دي الحاجة الوحيدة اللي بتطلب كلمة تأكيد وبوابات.</p>
+        <h3>قائمة النسخ الاحتياطي قبل أي كتابة</h3>
+        <label><input type="checkbox" id="bk1"> صور وملفات العميل منسوخة أو العميل أقرّ بعدم حاجتها</label>
+        <label><input type="checkbox" id="bk2"> جهات الاتصال والحسابات معروفة للعميل وكلمات مروره معه</label>
+        <label><input type="checkbox" id="bk3"> بطارية فوق ٥٠٪ وكابل أصلي سليم</label>
+        <label>العملية <select id="action">
+          <option value="format_userdata">فورمات userdata (Fastboot)</option>
+          <option value="flash_boot">فلاش boot (Fastboot)</option>
+          <option value="samsung_flash">فلاش سامسونج AP (Heimdall)</option>
+        </select></label>
+        <div class="grid2">
+          <label>كودنيم الجهاز المقروء <input type="text" id="dcodename" placeholder="مثال: merlin"></label>
+          <label>كودنيم الروم المختار <input type="text" id="fcodename" placeholder="مثال: merlin"></label>
+        </div>
+        <p class="note">الكودنيم مش بيتقري لوحده: البرنامج بيملا خانة «الجهاز المقروء» لما الفحص يلاقي جهاز فعلًا، وغير كده بتكتبه بإيدك من تقرير الفحص.</p>
+        <div class="grid2">
+          <label>المنطقة <input type="text" id="region" placeholder="global / eea / cn"></label>
+          <label>ARB الجهاز <input type="number" id="arbdev"></label>
+          <label>ARB الروم <input type="number" id="arbfw"></label>
+          <label>اكتب كلمة التأكيد: أؤكد <input type="text" id="typed"></label>
+        </div>
+        <label><input type="checkbox" id="consent"> موافقة صاحب الجهاز وإثبات ملكيته موجودان</label>
+        <button class="btn primary" onclick="preview()">عاين الأمر (محاكاة فقط)</button>
+        <pre id="previewOut">لا معاينة بعد.</pre>
+      </div>
+    </section>
+
+  </main>
+</div>
+<script>
+
+const $ = id => document.getElementById(id);
+const norm = s => String(s ?? '').replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 1776).trim().toLowerCase();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function j(url, opt){
+  try {
+    const r = await fetch(url, opt);
+    return await r.json();
+  } catch (e) {
+    const error = 'البرنامج مش بيرد — اتأكد إن نافذته لسه مفتوحة وحدّث الصفحة.';
+    if (opt) return {ok: false, error};
+    alert(error);
+    throw e;
+  }
+}
+function post(url, body){
+  return j(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {})});
+}
+
+/* استدعاء آمن: لو قسم وقع (جهاز مقطوع/سيرفر بطيء) الباقي بيفضل شغال */
+function safeCall(name, fn){
+  try {
+    const r = fn();
+    if (r && typeof r.catch === 'function') {
+      r.catch(e => console.warn('قسم ' + name + ' وقع: ' + (e && e.message ? e.message : e)));
+    }
+    return r;
+  } catch (e) {
+    console.warn('قسم ' + name + ' وقع: ' + (e && e.message ? e.message : e));
+    return null;
+  }
+}
+
+/* ------- الأقسام ------- */
+const SECTIONS = ['sec-home','sec-samsung','sec-xiaomi','sec-qualcomm','sec-mediatek','sec-iphone',
+                  'sec-modes','sec-ads','sec-diagnose','sec-drivers','sec-devices','sec-log','sec-advanced'];
+function gotoSection(id){
+  const link = document.querySelector('.nav a[data-sec="' + id + '"]');
+  if (link) link.click();
+}
+document.querySelectorAll('.nav a[data-sec]').forEach(a => a.onclick = (ev) => {
+  ev.preventDefault();
+  document.querySelectorAll('.nav a[data-sec]').forEach(x => x.classList.toggle('active', x === a));
+  SECTIONS.forEach(id => { const el = $(id); if (el) el.hidden = (id !== a.dataset.sec); });
+  const sec = a.dataset.sec;
+  if (sec === 'sec-devices') safeCall('الأجهزة', loadDevices);
+  if (sec === 'sec-log') safeCall('السجل', loadLog);
+  if (sec === 'sec-drivers') safeCall('الدرايفرات', loadDrivers);
+  if (sec === 'sec-diagnose') safeCall('التشخيص', loadTemplates);
+  if (sec === 'sec-ads') safeCall('الإعلانات', adsStatus);
+  if (sec === 'sec-modes') safeCall('أوضاع الجهاز', modesStatus);
+  if (sec === 'sec-modes') safeCall('أدوات MTK', mtkStatus);
+  if (sec === 'sec-modes') safeCall('أدوات edl', edlStatus);
+  try { history.replaceState(null, '', '#' + sec); } catch (e) {}
+  window.scrollTo(0, 0);
+});
+
+/* ------- الوحدات ------- */
+let MODULES = [];
+function moduleCard(m){
+  const ok = m.installed;
+  const bins = (m.found_binaries || []).map(b => '<span class="chip" dir="ltr">' + esc(b.name) + ': ' + esc(b.path) + '</span>').join(' ');
+  const missing = (m.missing || []).map(x => '<li>' + esc(x) + '</li>').join('');
+  const cmds = (m.read_commands || []).map((c, i) => {
+    const key = m.id + '-' + i;
+    return '<div class="runbox">' +
+      '<div class="cmd" dir="ltr">' + esc(c) + '</div>' +
+      '<div class="row">' +
+        '<button class="btn small" onclick="runModule(\'' + m.id + '\',' + i + ')">شغّل القراءة</button>' +
+        '<span class="muted small">قراءة بس — بدون تأكيد</span>' +
+      '</div>' +
+      '<label>سجّل النتيجة على جهاز (اختياري) <select class="run-device" id="run-dev-' + key + '"></select></label>' +
+      '<pre id="run-out-' + key + '" class="muted"></pre>' +
+    '</div>';
+  }).join('');
+  const notes = (m.notes || []).map(n => '<li>' + esc(n) + '</li>').join('');
+  return '<div class="tpl">' +
+    '<div class="head"><h3>' + esc(m.name) + '</h3><span class="' + (ok ? 'ok' : 'warn') + '">' +
+      (ok ? '● متسطبة' : '○ مش متسطبة') + '</span></div>' +
+    '<div class="muted">' + esc(m.vendor) + ' — ' + esc(m.purpose) + '</div>' +
+    '<div class="chips"><span class="chip">الترخيص: ' + esc(m.license) + '</span>' +
+      (m.repo ? '<a class="chip" href="' + esc(m.repo) + '" target="_blank" rel="noopener" dir="ltr">المصدر</a>' : '') +
+      '<span class="chip">قراءة بس</span></div>' +
+    (bins ? '<div class="chips">' + bins + '</div>' : '') +
+    (missing ? '<h3>محتاجة إيه</h3><ul>' + missing + '</ul>' : '') +
+    (cmds ? '<h3>أوامر القراءة</h3>' + cmds : '') +
+    (notes ? '<h3>ملاحظات</h3><ul>' + notes + '</ul>' : '') +
+    (m.warning ? '<p class="warn">⚠️ ' + esc(m.warning) + '</p>' : '') +
+    '</div>';
+}
+async function runModule(moduleId, index){
+  const m = MODULES.find(x => x.id === moduleId);
+  if (!m) return;
+  const key = moduleId + '-' + index;
+  const command = (m.read_commands || [])[index];
+  const body = {module_id: moduleId, command: command,
+                device_id: $('run-dev-' + key).value};
+  const out = $('run-out-' + key);
+  out.textContent = 'جارٍ التشغيل…';
+  const r = await post('/api/modules/run', body);
+  if (r.error) { out.textContent = '⛔ ' + r.error; return; }
+  const head = (r.ok ? '✅ خلص' : '⚠️ كود الخروج ' + r.returncode) +
+               ' — ' + r.duration_seconds + ' ثانية' + (r.truncated ? ' (المخرجات مقطوعة)' : '');
+  out.textContent = head + (r.saved_to ? '\nالملف في: ' + r.saved_to : '') + '\n' + (r.stdout || '') + (r.stderr ? '\n' + r.stderr : '');
+  loadLog();
+  if (body.device_id) loadDevices();
+}
+
+let OPEN_DEVICES = [];
+function fillDeviceSelects(){
+  const options = '<option value="">— من غير تسجيل —</option>' + OPEN_DEVICES.map(d =>
+    '<option value="' + esc(d.id) + '">' + esc((d.model || 'بدون موديل') + ' — ' + (d.customer_name || d.id)) + '</option>').join('');
+  document.querySelectorAll('.run-device').forEach(s => {
+    const chosen = s.value;
+    s.innerHTML = options;
+    s.value = OPEN_DEVICES.some(d => d.id === chosen) ? chosen : '';
+  });
+}
+
+async function loadModules(){
+  const r = await j('/api/modules');
+  MODULES = r.modules || [];
+  ['adb','mediatek','qualcomm','samsung','iphone'].forEach(tab => {
+    const host = $('mod-' + tab);
+    if (host) host.innerHTML = MODULES.filter(m => m.tab === tab).map(moduleCard).join('');
+  });
+  fillDeviceSelects();
+  const adv = MODULES.filter(m => ['mtkclient','edl','heimdall','qdl'].includes(m.id));
+  $('advSummary').innerHTML = adv.map(m =>
+    '<div>' + (m.installed ? '<span class="ok">●</span>' : '<span class="warn">○</span>') + ' <b>' + esc(m.name) + '</b> — ' +
+    (m.installed ? 'متسطبة' : 'مش متسطبة — افتح تبويبها تشوف الناقص') + '</div>').join('');
+}
+
+/* ------- الفحص ------- */
+async function status(){
+  const s = await j('/api/status');
+  $('tools').innerHTML = Object.entries(s.tools).map(([k,v]) =>
+    '<div>' + (v.found ? '<span class="ok">●</span>' : '<span class="warn">○</span>') + ' <b dir="ltr">' + esc(k) + '</b> — ' + esc(v.note) + '</div>').join('');
+}
+async function scan(){
+  $('state').textContent = 'جارٍ الفحص…';
+  const r = await post('/api/scan', {});
+  $('state').textContent = 'الحالة: ' + (r.state_label || r.state);
+  $('report').textContent = r.report_markdown || 'لا جهاز مقروء في هذه الحالة.';
+  $('next').textContent = 'الخطوة الآمنة التالية: ' + r.safe_next_step;
+  // من غير أدوات اتصال: زرار ينقله على سجل الأجهزة، لأن ده الشغل اللي شغال
+  if (r.codename && !$('dcodename').value.trim()) $('dcodename').value = r.codename;
+  if (r.state === 'tools-missing' && !$('goto-devices')) {
+    const b = document.createElement('button');
+    b.className = 'ghost small';
+    b.id = 'goto-devices';
+    b.textContent = 'افتح سجل الأجهزة وسجّل جهاز';
+    b.onclick = () => gotoSection('sec-devices');
+    $('next').after(b);
+  }
+}
+
+/* ------- قراءة من غير ADB ------- */
+function usbResultHtml(r){
+  const rows = (r.devices || []).map(d =>
+    '<div class="tpl"><div class="head"><b>' + (esc(d.name) || 'جهاز بدون اسم') + '</b>' +
+    '<span class="chip" dir="ltr">VID ' + d.vid.toString(16).toUpperCase().padStart(4, '0') +
+    ' · PID ' + d.pid.toString(16).toUpperCase().padStart(4, '0') + '</span></div>' +
+    '<div class="chips"><span class="chip">الشركة: ' + esc(d.vendor) + '</span>' +
+    (d.serial_masked ? '<span class="chip" dir="ltr">سيريال ' + esc(d.serial_masked) + '</span>' : '') +
+    (d.status ? '<span class="chip">' + esc(d.status) + '</span>' : '') + '</div>' +
+    '<div class="cmd" dir="ltr">' + esc(d.instance) + '</div></div>').join('');
+  const head = r.ran
+    ? '<p class="ok">اتقرا من ويندوز (' + esc(r.source || '') + ') — أجهزة USB: ' + (r.total_usb || 0) +
+      '، موبايلات معروفة: ' + ((r.devices || []).length) + '</p>'
+    : '<p class="warn">' + esc(r.error || 'القراءة ما نجحتش') + '</p>';
+  return head + (rows || '') +
+    (r.note ? '<p class="note">' + esc(r.note) + '</p>' : '') +
+    (r.raw ? '<details><summary>المخرجات الخام من ويندوز</summary><pre dir="ltr">' + esc(r.raw) + '</pre></details>' : '');
+}
+
+async function loadUsb(){
+  const out = $('usbOut');
+  out.innerHTML = '<p class="muted">جارٍ القراءة من ويندوز…</p>';
+  const r = await j('/api/usb');
+  out.innerHTML = usbResultHtml(r);
+}
+
+/* ------- القوالب ------- */
+let TEMPLATES = [];
+async function loadTemplates(){
+  const r = await j('/api/templates');
+  TEMPLATES = r.templates || [];
+  $('templates').innerHTML = TEMPLATES.map(t =>
+    '<div class="tpl"><h3>' + esc(t.title) + '</h3>' +
+    '<div class="muted">' + esc(t.symptoms) + '</div>' +
+    '<ol>' + t.steps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' +
+    '<div class="chips"><span class="chip">⚠️ ' + esc(t.safety) + '</span></div></div>').join('');
+  $('d-template').innerHTML = '<option value="">— اختر أو اكتب العطل تحت —</option>' +
+    TEMPLATES.map(t => '<option value="' + esc(t.id) + '">' + esc(t.title) + '</option>').join('');
+}
+$('d-template').addEventListener('change', e => {
+  const t = TEMPLATES.find(x => x.id === e.target.value);
+  if (t && !$('d-fault').value.trim()) $('d-fault').value = t.symptoms;
+});
+
+/* ------- الدرايفرات ------- */
+const DRV_BADGE = {installed: ['ok', 'متسطب'], missing: ['warn', 'ناقص'], unknown: ['muted', 'غير معروف']};
+function driverCard(d){
+  const badge = DRV_BADGE[d.status] || DRV_BADGE.unknown;
+  const hw = (d.hwids || []).map(h => '<span class="chip" dir="ltr">' + esc(h) + '</span>').join(' ');
+  return '<div class="tpl">' +
+    '<div class="head"><h3>' + esc(d.name) + '</h3><span class="' + badge[0] + '">● ' + badge[1] + '</span></div>' +
+    '<div class="muted">' + esc(d.vendor) + ' — ' + esc(d.purpose) + '</div>' +
+    '<div class="chips"><span class="chip">' + esc(d.official_name) + '</span>' + hw + '</div>' +
+    (d.evidence ? '<div class="chips"><span class="chip" dir="ltr">' + esc(d.evidence) + '</span></div>' : '') +
+    (d.notes ? '<p class="muted">' + esc(d.notes) + '</p>' : '') +
+    (d.status !== 'installed'
+      ? '<div class="row"><a class="chip" href="' + esc(d.official_url) + '" target="_blank" rel="noopener">افتح صفحة التحميل الرسمية</a></div>'
+      : '') +
+    '</div>';
+}
+function fileCard(f, i){
+  const size = (f.size / 1048576).toFixed(1) + ' ميجا';
+  return '<div class="tpl">' +
+    '<div class="head"><h3 dir="ltr">' + esc(f.name) + '</h3><span class="chip">' + esc(f.ext) + ' — ' + size + '</span></div>' +
+    '<div class="muted">' + esc(f.modified) + (f.category_label ? ' · ' + esc(f.category_label) : '') + '</div>' +
+    (f.path ? '<div class="cmd" dir="ltr">' + esc(f.path) + '</div>' : '') +
+    (f.sha256 ? '<div class="cmd" dir="ltr">SHA-256: ' + esc(f.sha256) + '</div>' : '') +
+    '<label>اكتب «أؤكد» عشان تسطّبه <input type="text" id="drv-ok-' + i + '" placeholder="أؤكد"></label>' +
+    '<label><input type="checkbox" id="drv-admin-' + i + '"> أقر إن التثبيت بيطلب صلاحيات أدمن وبيغيّر إعدادات النظام</label>' +
+    '<div class="row"><button class="primary" onclick="installDriver(\'' + esc(f.name).replace(/'/g, "") + '\',' + i + ')">سطّب الدرايفر</button></div>' +
+    '<pre id="drv-out-' + i + '" class="muted"></pre>' +
+    '</div>';
+}
+function problemCard(p){
+  const hwid = (p.vid ? 'VID_' + p.vid.toString(16).toUpperCase().padStart(4, '0') : '') +
+               (p.pid ? ' PID_' + p.pid.toString(16).toUpperCase().padStart(4, '0') : '');
+  const link = (window.DRV_LINKS || []).find(function(l){ return l.key === p.kind; });
+  return '<div class="tpl">' +
+    '<div class="head"><b dir="ltr">' + esc(p.name || '(بدون اسم)') + '</b>' +
+      '<span class="chip warnchip">' + esc(p.status || '؟') + '</span></div>' +
+    '<div class="chips">' +
+      '<span class="chip">' + esc(p.kind_label || 'غير مصنّف') + '</span>' +
+      (p.class ? '<span class="chip">' + esc(p.class) + '</span>' : '') +
+    '</div>' +
+    (hwid ? '<div class="cmd" dir="ltr">' + esc(hwid.trim()) + '</div>' : '') +
+    '<div class="note muted small" dir="ltr">' + esc(p.instance_id || '') + '</div>' +
+    (link ? '<p class="note">الدرايفر المتوقع: ' + esc(link.label) + ' — ' +
+      '<a href="' + esc(link.url) + '" target="_blank" rel="noopener">افتح الرابط الرسمي</a></p>' : '') +
+    '</div>';
+}
+
+function linksCard(l){
+  return '<div class="tpl"><a href="' + esc(l.url) + '" target="_blank" rel="noopener" dir="ltr">' +
+    esc(l.url) + '</a><div class="muted small">' + esc(l.label) + '</div></div>';
+}
+
+async function loadDrivers(){
+  const r = await j('/api/drivers');
+  $('drvWarn').textContent = '⚠️ ' + (r.warning || '');
+  $('drvNote').textContent = (r.note || '') + (r.is_admin ? ' (البرنامج شغال كمسؤول)' : ' (البرنامج مش شغال كمسؤول — هيطلب صلاحيات عند التثبيت)');
+  $('drvPath').textContent = r.drivers_dir || '';
+  const list = r.drivers || [];
+  $('drvList').innerHTML = list.map(driverCard).join('');
+
+  window.DRV_LINKS = r.links || [];
+  const problems = r.problems || [];
+  const pNote = $('drvProblemsNote');
+  if (pNote) {
+    pNote.textContent = r.problems_error
+      ? ('⛔ ' + r.problems_error)
+      : (r.problems_note || ('أجهزة عليها مشكلة: ' + problems.length));
+    pNote.className = r.problems_error ? 'warn small' : 'muted small';
+  }
+  const pBox = $('drvProblems');
+  if (pBox) {
+    pBox.innerHTML = problems.length
+      ? problems.map(problemCard).join('')
+      : '<p class="muted">مفيش أجهزة عليها درايفر ناقص دلوقتي.</p>';
+  }
+  const lNote = $('drvLinksNote');
+  if (lNote) lNote.textContent = r.links_note || '';
+  const tips = r.tips || [];
+  const lBox = $('drvLinks');
+  if (lBox) {
+    lBox.innerHTML = (r.links || []).map(linksCard).join('') +
+      tips.map(function(t){
+        return '<p class="note"><b>' + esc(t.label) + ':</b> ' + esc(t.text) + '</p>';
+      }).join('');
+  }
+
+  const groups = r.file_groups || [];
+  const files = r.files || [];
+  let index = 0;
+  const box = $('drvFiles');
+  if (!box) return;
+  if (!files.length) {
+    box.innerHTML = '<p class="muted">المجلد فاضي. حط ملف الدرايفر فيه وحدّث الصفحة.</p>';
+    return;
+  }
+  // كل ملف بياخد رقم ثابت للـids مهما كان ترتيب التصنيف
+  const order = {};
+  files.forEach(function(f){ order[f.name] = index; index += 1; });
+  box.innerHTML = groups.map(function(g){
+    return '<h3>' + esc(g.label) + ' <span class="muted small">(' + g.files.length + ')</span></h3>' +
+      g.files.map(function(f){ return fileCard(f, order[f.name]); }).join('');
+  }).join('');
+}
+async function installDriver(name, i){
+  const body = {file: name, confirmation: $('drv-ok-' + i).value, admin_ack: $('drv-admin-' + i).checked};
+  const r = await post('/api/drivers/install', body);
+  $('drv-out-' + i).textContent = r.ok
+    ? (r.reboot_required ? 'تم التثبيت — محتاج إعادة تشغيل.\n' : 'تم التثبيت.\n') + (r.command || '') + '\nكود الخروج: ' + r.returncode
+    : '⛔ ' + (r.error || 'فشل التثبيت') + (r.stderr ? '\n' + r.stderr : '');
+}
+
+/* ------- سجل الأجهزة ------- */
+function deviceCard(d){
+  const statusClass = d.status === 'خلص' ? 'ok' : (d.status === 'مرفوض' ? 'bad' : 'warn');
+  const steps = (d.steps || []).map(s => '<li><span class="muted" dir="ltr">' + esc((s.time||'').slice(11,16)) + '</span> ' + esc(s.text) + '</li>').join('') || '<li class="muted">لا خطوات مسجلة.</li>';
+  const edit = [['model','الموديل'],['serial_partial','السيريال'],['customer_name','اسم العميل'],['customer_phone','التليفون'],['fault_text','وصف العطل'],['condition','حالة الاستلام'],['accessories','الملحقات'],
+    ['price','السعر'],['parts_cost','تكلفة قطع الغيار'],['paid','المدفوع']]
+    .map(([k,t]) => '<label>' + t + ' <input type="text" id="e-' + k + '-' + d.id + '" value="' + esc(d[k] || '') + '"></label>').join('');
+  const search = [d.id, d.model, d.serial_partial, d.customer_name, d.customer_phone, d.fault_text].join(' ');
+  const where = d.delivered_at ? 'out' : (d.status === 'خلص' ? 'in ready' : 'in');
+  return '<div class="device" data-where="' + where + '" data-search="' + esc(search) + '">' +
+    '<div class="head"><div><b>' + (esc(d.model) || 'بدون موديل') + '</b> <span class="badge">' + esc(d.id) + '</span>' +
+    (d.serial_partial ? ' <span class="muted">سيريال ' + esc(d.serial_partial) + '</span>' : '') + '</div>' +
+    '<div class="' + statusClass + '">' + esc(d.status) + '</div></div>' +
+    (d.customer_name || d.customer_phone ? '<div class="muted">' + esc(d.customer_name) + (d.customer_phone ? ' — ' + esc(d.customer_phone) : '') + '</div>' : '') +
+    '<div>' + esc(d.fault_text) + '</div>' +
+    extraInfo(d) +
+    '<ul>' + steps + '</ul>' +
+    (d.result ? '<div class="ok">النتيجة: ' + esc(d.result) + '</div>' : '') +
+    '<div class="row">' +
+      '<input type="text" id="step-' + d.id + '" placeholder="أضف خطوة عملتها دلوقتي">' +
+      '<button class="ghost small" onclick="addStep(\'' + d.id + '\')">أضف خطوة</button>' +
+    '</div>' +
+    '<div class="row">' +
+      '<select id="status-' + d.id + '">' + ['جاري','مستني قطعة','خلص','مرفوض'].map(s =>
+        '<option value="' + s + '"' + (s === d.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>' +
+      '<input type="text" id="result-' + d.id + '" placeholder="النتيجة النهائية" value="' + esc(d.result) + '">' +
+      '<button class="ghost small" onclick="saveResult(\'' + d.id + '\')">حفظ</button>' +
+      '<button class="ghost small" onclick="window.open(\'/report?id=' + encodeURIComponent(d.id) + '\', \'_blank\')">تقرير للعميل</button>' +
+    '</div>' +
+    actions(d) +
+    '<details><summary>تعديل أو مسح</summary>' + edit +
+      '<div class="row"><button class="ghost small" onclick="editDevice(\'' + d.id + '\')">حفظ التعديل</button>' +
+      '<button class="ghost small bad" onclick="deleteDevice(\'' + d.id + '\')">امسح الجهاز</button></div>' +
+    '</details></div>';
+}
+let INFO = {};
+function extraInfo(d){
+  const i = INFO[d.id] || {};
+  const refused = d.status === 'مرفوض';
+  const over = i.overpaid || 0;
+  const refundLine = i.refund_state === 'due'
+    ? '<div class="warn">↩️ مدفوع على جهاز مرفوض — يترد للعميل: <b>' + esc(i.refund_due) + '</b></div>'
+    : i.refund_state === 'settled'
+    ? '<div class="muted">↩️ اترد للعميل وقت التسليم: ' + esc(i.refund_due) + '</div>' : '';
+  const moneyLine = !refused && d.price
+    ? (over > 0
+        ? '<div>السعر ' + esc(d.price) + ' — المدفوع ' + esc(d.paid || 0) + ' — <b>مدفوع زيادة ' + esc(over) + '</b></div>'
+        : '<div>السعر ' + esc(d.price) + ' — المدفوع ' + esc(d.paid || 0) + ' — <b>الباقي ' + esc(i.balance) + '</b></div>')
+    : '';
+  return refundLine +
+    (!refused && !d.price && d.paid ? '<div>المدفوع (عربون) ' + esc(d.paid) + ' — السعر لسه ما اتحددش</div>' : '') +
+    moneyLine +
+    (d.condition ? '<div class="muted">حالة الاستلام: ' + esc(d.condition) + '</div>' : '') +
+    (i.returned_from ? '<div class="warn">⚠️ لسه في ضمان الإصلاح رقم ' + esc(i.returned_from.id) + ' لحد ' + '<bdi dir="ltr">' + esc(i.returned_from.until) + '</bdi></div>' : '') +
+    (i.warranty_until ? '<div class="' + (i.warranty_active ? 'ok' : 'muted') + '">' + (i.warranty_active ? 'في الضمان لحد ' : 'الضمان انتهى ') + '<bdi dir="ltr">' + esc(i.warranty_until) + '</bdi></div>' : '') +
+    (d.delivered_at ? '<div class="ok">اتسلم ' + '<bdi dir="ltr">' + esc(d.delivered_at.slice(0,10)) + '</bdi></div>' : '') +
+    (i.alert ? '<div class="warn">⏰ ' + esc(i.alert) + '</div>' : '');
+}
+function actions(d){
+  const i = INFO[d.id] || {};
+  return '<div class="row">' +
+    '<a class="chip" target="_blank" href="/receipt?id=' + encodeURIComponent(d.id) + '">إيصال استلام</a>' +
+    (i.whatsapp ? '<a class="chip" target="_blank" rel="noopener noreferrer" href="' + esc(i.whatsapp) + '">رسالة واتساب</a>' : '') +
+    '</div>' +
+    (d.delivered_at ? '' : d.status === 'مرفوض'
+    ? '<div class="row"><button class="ghost small" onclick="deliver(\'' + d.id + '\')">رجّعته للعميل من غير إصلاح</button></div>'
+    : '<div class="row"><input type="text" inputmode="numeric" id="w-' + d.id + '" value="30" aria-label="أيام الضمان" title="أيام الضمان">' +
+    '<button class="ghost small" onclick="deliver(\'' + d.id + '\')">سلّمت الجهاز (أيام الضمان)</button></div>');
+}
+async function deliver(id){
+  const i = INFO[id] || {};
+  const w = $('w-' + id);  // مفيش خانة ضمان للجهاز المرفوض
+  const ask = i.refund_state === 'due' ? 'رجّع للعميل ' + i.refund_due + ' قبل التسليم. تسجّل التسليم؟'
+    : w && i.balance > 0 ? 'لسه فيه باقي ' + i.balance + '. تسجّل التسليم؟' : 'تسجّل تسليم الجهاز؟';
+  if (!confirm(ask)) return;
+  const r = await post('/api/devices/update', {id, deliver: true, warranty_days: w ? w.value : ''});
+  if (!r.ok) alert(r.error || 'حصل خطأ');
+  loadDevices();
+}
+function showSummary(s, list){
+  const line = (t, b) => '<div><b>' + t + ':</b> ' + b.count + ' جهاز — دخل ' + b.revenue + ' — قطع ' + b.parts + ' — <b>ربح ' + b.profit + '</b></div>';
+  $('summary').innerHTML = line('النهارده', s.today) + line('الشهر ده', s.month) + '<div>فلوس لسه برّه: <b>' + s.outstanding + '</b></div>';
+  $('alerts').innerHTML = list.filter(d => (INFO[d.id] || {}).alert).map(d =>
+    '<div class="warn">⏰ ' + esc(d.model || d.id) + ' — ' + esc(d.customer_name) + ': ' + esc(INFO[d.id].alert) + '</div>').join('');
+}
+async function loadDevices(){
+  const r = await j('/api/devices');
+  const list = (r.devices || []).slice().reverse();
+  INFO = r.insights.devices;
+  showSummary(r.insights.summary, list);
+  $('devices').innerHTML = list.length ? list.map(deviceCard).join('') : '<p class="muted">مفيش أجهزة مسجلة بعد.</p>';
+  filterDevices();
+  OPEN_DEVICES = list.filter(d => d.status === 'جاري' || d.status === 'مستني قطعة');
+  fillDeviceSelects();
+}
+function filterDevices(){
+  const q = norm($('d-search').value);
+  document.querySelectorAll('#devices .device').forEach(c => {
+    const f = $('d-filter').value;
+    c.hidden = (!!q && !norm(c.dataset.search).includes(q)) || (!!f && !c.dataset.where.split(' ').includes(f));
+  });
+}
+async function editDevice(id){
+  const body = {id};
+  ['model','serial_partial','customer_name','customer_phone','fault_text','condition','accessories','price','parts_cost','paid'].forEach(k => body[k] = $('e-' + k + '-' + id).value);
+  const r = await post('/api/devices/update', body);
+  if (!r.ok) alert(r.error || 'حصل خطأ');
+  loadDevices();
+}
+async function deleteDevice(id){
+  if (!confirm('تمسح الجهاز ' + id + ' من السجل؟')) return;
+  const r = await post('/api/devices/delete', {id});
+  if (!r.ok) alert(r.error || 'حصل خطأ');
+  loadDevices();
+}
+async function restoreBackup(){
+  const file = $('restoreFile').files[0];
+  if (!file) return;
+  try {
+    const r = await post('/api/restore', {devices: JSON.parse(await file.text())});
+    $('restoreMsg').textContent = r.ok
+      ? 'اتضاف ' + r.added + '، موجود قبل كده ' + r.skipped + '، غير صالح ' + r.invalid
+      : r.error;
+  } catch (e) {
+    $('restoreMsg').textContent = 'الملف مش نسخة احتياطية سليمة.';
+  }
+  $('restoreFile').value = '';
+  loadDevices();
+}
+async function addDevice(){
+  const body = {
+    model: $('d-model').value, serial_partial: $('d-serial').value,
+    customer_name: $('d-name').value, customer_phone: $('d-phone').value,
+    fault_template: $('d-template').value, fault_text: $('d-fault').value,
+    condition: [...document.querySelectorAll('#d-checks input:checked')].map(c => c.value).concat($('d-cond').value.trim() || []).join('، '),
+    accessories: $('d-acc').value, price: $('d-price').value, paid: $('d-paid').value
+  };
+  const r = await post('/api/devices', body);
+  if (r.ok) {
+    $('d-msg').className = 'ok';
+    $('d-msg').textContent = 'تم التسجيل — رقم المتابعة ' + r.device.id;
+    ['d-model','d-serial','d-name','d-phone','d-fault','d-cond','d-acc','d-price','d-paid'].forEach(id => $(id).value = '');
+    document.querySelectorAll('#d-checks input').forEach(c => c.checked = false);
+    $('d-template').value = '';
+    loadDevices();
+  } else {
+    $('d-msg').className = 'bad';
+    $('d-msg').textContent = r.error || 'حصل خطأ';
+  }
+}
+async function addStep(id){
+  const text = $('step-' + id).value;
+  if (!text.trim()) return;
+  const r = await post('/api/devices/step', {id, text});
+  if (!r.ok) return alert(r.error || 'الخطوة ما اتحفظتش');
+  loadDevices();
+}
+async function saveResult(id){
+  const r = await post('/api/devices/update', {id, status: $('status-' + id).value, result: $('result-' + id).value});
+  if (!r.ok) return alert(r.error || 'الحفظ ما تمش');
+  loadDevices();
+}
+
+/* ------- بيانات الورشة ------- */
+async function loadShop(){
+  const r = await j('/api/shop');
+  $('shop-name').value = r.name || '';
+  $('shop-phone').value = r.phone || '';
+}
+async function saveShop(){
+  const r = await post('/api/shop', {name: $('shop-name').value, phone: $('shop-phone').value});
+  $('shop-msg').textContent = r.ok ? 'اتحفظ' : (r.error || 'حصل خطأ');
+}
+
+/* ------- المعاينة ------- */
+async function preview(){
+  const backup = ['bk1','bk2','bk3'].every(id => $(id).checked);
+  const body = {action: $('action').value,
+    device_codename: $('dcodename').value.trim(), firmware_codename: $('fcodename').value.trim(),
+    region: $('region').value.trim(), arb_device: $('arbdev').value, arb_firmware: $('arbfw').value,
+    owner_consent: $('consent').checked, backup_done: backup, typed_confirmation: $('typed').value};
+  const r = await post('/api/preview', body);
+  $('previewOut').textContent = r.ok
+    ? 'الأمر الذي سيُنفَّذ لاحقًا:\n' + r.command + '\n\n' + r.note
+    : '⛔ ' + r.error + '\nبوابات ناقصة: ' + (r.failed_gates || []).join('، ');
+}
+
+/* ------- السجل ------- */
+async function loadLog(){
+  const r = await j('/api/log');
+  $('log').textContent = (r.entries || []).map(e => JSON.stringify(e)).join('\n') || 'السجل فارغ.';
+}
+
+/* ------- عدّاد الانتظار: عشان ماتحسّش إن الشاشة واقفة ------- */
+function startTicker(el, base){
+  if (!el) return () => {};
+  let n = 0;
+  const paint = () => { el.innerHTML = '<span class="dot"></span> ' + esc(base) + ' — ' + n + ' ثانية'; };
+  paint();
+  const id = setInterval(() => { n += 1; paint(); }, 1000);
+  return () => clearInterval(id);
+}
+
+/* ------- الإعلانات المشبوهة ------- */
+let ADS_APPS = [];
+const MODE_TEXT = {
+  download:   {label: 'وضع الداونلود (Odin)', cmd: 'adb reboot download',
+               after: 'الجهاز في وضع الداونلود — افتح Odin أو NCK.'},
+  recovery:   {label: 'ريكفري', cmd: 'adb reboot recovery',
+               after: 'الجهاز في وضع الريكفري — اتنقّل بأزرار الجهاز، وADB غالبًا واقف.'},
+  bootloader: {label: 'بوتلودر / فاست بوت', cmd: 'adb reboot bootloader',
+               after: 'الجهاز في وضع البوتلودر (Fastboot) — ADB بيقف، والأوامر بتبقى fastboot.'},
+  edl:        {label: 'EDL — كوالكوم', cmd: 'adb reboot edl',
+               after: 'الجهاز في وضع EDL — محتاج درايفر Qualcomm HS-USB QDLoader 9008 على الويندوز، وافتح NCK/MRT.',
+               fail: 'الجهاز ده مش بيقبل الدخول لـEDL من ADB — محتاج test points أو أداة متخصصة.'},
+  mtk:        {label: 'BROM / Preloader — MTK', cmd: 'adb reboot edl (أول محاولة)',
+               after: 'الجهاز في وضع EDL/BROM — لو مظهرش بورت MTK، اعمل الخطوات اليدوية.',
+               steps: [
+                 'اقفل الجهاز خالص (اضغط زرار الباور ١٠ ثواني لو لازم).',
+                 'اضغط زرار الصوت وخليه مضغوط — فوق في معظم الماركات، وتحت في غيرها.',
+                 'وصّل كابل USB وهو مضغوط، وسيبه بعد ٣–٥ ثواني.',
+                 'راقب على ويندوز: لازم يظهر «Preloader» أو «MTK USB Port» أو VCOM في إدارة الأجهزة.',
+                 'لو البورت ظهر، افتح MTKClient أو الأداة اللي بتشتغل بيها.'
+               ],
+               limits: 'الحالات المقفولة أو الأجهزة اللي مش بتستجيب محتاجة MTKClient أو البوكس — مش البرنامج ده. ومفيش أي فلاش أو مسح من هنا.'}
+};
+let MODE_CONFIRM = null;
+
+async function portCheck(kind){
+  const text = $(kind === 'mtk' ? 'mtk-port-text' : 'edl-driver-text');
+  if (text) { text.className = 'muted small'; text.textContent = 'بيفحص…'; }
+  let r = null;
+  try { r = await j('/api/device/' + (kind === 'mtk' ? 'mtk-port' : 'edl-driver')); }
+  catch (e) { r = null; }
+  if (!text) return;
+  if (!r) { text.className = 'warn small'; text.textContent = 'الفحص فشل — جرّب تاني.'; return; }
+  text.className = r.present ? 'ok small' : 'muted small';
+  text.textContent = r.text || (r.present ? 'البورت ظاهر.' : 'البورت مش ظاهر.');
+}
+
+async function edlStatus(){
+  const line = $('edl-line');
+  const steps = $('edl-steps');
+  const select = $('edl-loader');
+  if (line) { line.className = 'muted small'; line.textContent = 'بيقرا…'; }
+  let r = null;
+  try { r = await j('/api/edl/status'); } catch (e) { r = null; }
+  if (!r) {
+    if (line) { line.className = 'warn small'; line.textContent = 'الفحص فشل — جرّب تاني.'; }
+    return;
+  }
+  if (line) {
+    line.className = r.ready ? 'ok small' : 'warn small';
+    line.textContent = r.message + (r.python && r.python.source ? ' — بايثون: ' + r.python.source : '');
+  }
+  if (steps) {
+    steps.innerHTML = r.ready ? '' :
+      '<ol class="steps">' + (r.steps || []).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>';
+  }
+  if (select) {
+    const list = r.loaders || [];
+    select.innerHTML = list.length
+      ? list.map(function(name){ return '<option value="' + esc(name) + '">' + esc(name) + '</option>'; }).join('')
+      : '<option value="">(مفيش لودر في tools/loaders)</option>';
+  }
+}
+
+async function edlRun(command){
+  const out = $('edl-out');
+  const select = $('edl-loader');
+  const loader = select ? select.value : '';
+  if (out) { out.className = 'muted'; out.textContent = 'بيشتغل… ممكن ياخد وقت.'; }
+  let r;
+  try { r = await post('/api/edl/run', {command: command, loader: loader}); }
+  catch (e) { r = {ok: false, error: 'العملية اتقطعت — جرّب تاني.'}; }
+  if (!out) return;
+  if (r.ok) {
+    out.className = 'ok';
+    out.textContent = '✓ ' + command + (r.seconds ? ' — ' + r.seconds + ' ثانية' : '') +
+      (r.dump_dir ? '\nمجلد الناتج: ' + r.dump_dir : '') + '\n\n' + (r.output || '(مفيش مخرجات)');
+  } else {
+    out.className = 'bad';
+    out.textContent = '⛔ ' + (r.error || 'فشل') +
+      ((r.returncode === null || r.returncode === undefined) ? '' : ' (exit ' + r.returncode + ')') +
+      '\n\n' + (r.output || '');
+  }
+}
+
+async function edlOpenFolder(which){
+  const line = $('edl-line');
+  let r;
+  try { r = await post('/api/tools/open', {target: which}); }
+  catch (e) { r = {ok: false, error: 'مقدرتش أفتح الفولدر.'}; }
+  if (line) {
+    line.className = r.ok ? 'ok small' : 'warn small';
+    line.textContent = r.ok ? ('اتفتح: ' + r.path) : ('⛔ ' + (r.error || 'فشل'));
+  }
+}
+
+async function mtkStatus(){
+  const line = $('mtk-line');
+  const steps = $('mtk-steps');
+  if (line) { line.className = 'muted small'; line.textContent = 'بيقرا…'; }
+  let r = null;
+  try { r = await j('/api/mtk/status'); } catch (e) { r = null; }
+  if (!r) {
+    if (line) { line.className = 'warn small'; line.textContent = 'الفحص فشل — جرّب تاني.'; }
+    return;
+  }
+  if (line) {
+    line.className = r.ready ? 'ok small' : 'warn small';
+    line.textContent = r.message + (r.tool_dir ? ' — ' + r.tool_dir : '');
+  }
+  if (steps) {
+    steps.innerHTML = r.ready ? '' :
+      '<ol class="steps">' + (r.steps || []).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>';
+  }
+}
+
+async function mtkRun(command){
+  const out = $('mtk-out');
+  if (out) { out.className = 'muted'; out.textContent = 'بيشتغل… ممكن ياخد دقايق لو dump كامل.'; }
+  let r;
+  try { r = await post('/api/mtk/run', {command: command}); }
+  catch (e) { r = {ok: false, error: 'العملية اتقطعت — جرّب تاني.'}; }
+  if (!out) return;
+  if (r.ok) {
+    out.className = 'ok';
+    out.textContent = '✓ ' + command + (r.seconds ? ' — ' + r.seconds + ' ثانية' : '') +
+      (r.dump_dir ? '\nمجلد الـdump: ' + r.dump_dir : '') + '\n\n' + (r.output || '(مفيش مخرجات)');
+  } else {
+    out.className = 'bad';
+    out.textContent = '⛔ ' + (r.error || 'فشل') +
+      ((r.returncode === null || r.returncode === undefined) ? '' : ' (exit ' + r.returncode + ')') +
+      '\n\n' + (r.output || '');
+  }
+}
+
+async function mtkOpenFolder(){
+  const line = $('mtk-line');
+  let r;
+  try { r = await post('/api/tools/open', {target: 'tools'}); }
+  catch (e) { r = {ok: false, error: 'مقدرتش أفتح الفولدر.'}; }
+  if (line) {
+    line.className = r.ok ? 'ok small' : 'warn small';
+    line.textContent = r.ok ? ('اتفتح: ' + r.path) : ('⛔ ' + (r.error || 'فشل'));
+  }
+}
+
+let IOS_CONFIRM = false;
+let DFU = {steps: [], active: -1, timer: null, left: 0, done: false};
+
+async function iosState(){
+  const line = $('ios-line');
+  if (line) { line.className = 'muted small'; line.textContent = 'بيقرا…'; }
+  let r = null;
+  try { r = await j('/api/ios/state'); } catch (e) { r = null; }
+  if (!r) {
+    if (line) { line.className = 'warn small'; line.textContent = 'القراءة فشلت — جرّب تاني.'; }
+    return;
+  }
+  if (line) {
+    line.className = r.mode === 'none' ? 'warn small' : 'ok small';
+    line.textContent = 'الوضع: ' + (r.label || '؟') +
+      (r.serial ? ' · سيريال ' + r.serial : '') +
+      (r.model ? ' · موديل ' + r.model : '') +
+      '\n' + (r.message || r.error || '');
+  }
+  const note = $('ios-dfu-note');
+  if (r.dfu) {
+    DFU.steps = r.dfu.steps || [];
+    if (note) note.textContent = (r.dfu.label || '') + ' — ' + (r.dfu.note || '');
+    renderDfuSteps();
+  }
+  if (r.tools && !r.tools.ideviceenterrecovery && line) {
+    line.textContent += '\n(ideviceenterrecovery مش متسطّبة — زر الريكفري هيفشل ويقولك تتسطّب إيه)';
+  }
+}
+
+function renderDfuSteps(){
+  const box = $('ios-dfu-steps');
+  if (!box) return;
+  if (!DFU.steps.length) { box.innerHTML = ''; return; }
+  box.innerHTML = DFU.steps.map(function(step, i){
+    const state = (i === DFU.active) ? ' · ' + DFU.left + ' ثانية' :
+                  (i < DFU.active || DFU.done ? ' · خلصت' : '');
+    return '<div class="tpl" id="dfu-step-' + i + '">' +
+      '<div class="head"><b>خطوة ' + (i + 1) + '</b>' +
+        '<span class="muted small">' + (step.seconds || 0) + ' ثانية' + state + '</span></div>' +
+      '<p>' + esc(step.text) + '</p>' +
+      '<div class="row">' +
+        '<button class="btn small" onclick="dfuStart(' + i + ')">ابدأ الخطوة</button>' +
+        '<span class="muted small" id="dfu-check-' + i + '"></span>' +
+      '</div></div>';
+  }).join('');
+}
+
+function dfuReset(){
+  if (DFU.timer) { clearInterval(DFU.timer); DFU.timer = null; }
+  DFU = {steps: DFU.steps, active: -1, timer: null, left: 0, done: false};
+  const warn = $('dfu-warn');
+  if (warn) warn.textContent = '';
+  renderDfuSteps();
+}
+
+function dfuStart(index){
+  if (DFU.timer) { clearInterval(DFU.timer); DFU.timer = null; }
+  const step = DFU.steps[index];
+  if (!step) return;
+  DFU.active = index;
+  DFU.left = step.seconds || 1;
+  DFU.done = false;
+  const warn = $('dfu-warn');
+  if (warn) warn.textContent = '';
+  renderDfuSteps();
+  DFU.timer = setInterval(function(){
+    DFU.left -= 1;
+    if (DFU.left > 0) { renderDfuSteps(); return; }
+    clearInterval(DFU.timer);
+    DFU.timer = null;
+    DFU.left = 0;
+    renderDfuSteps();
+    safeCall('تحقق DFU', function(){ return dfuVerify(index); });
+  }, 1000);
+}
+
+async function dfuVerify(index){
+  const line = $('dfu-check-' + index);
+  if (line) { line.className = 'muted small'; line.textContent = 'بيتحقق…'; }
+  let r = null;
+  try { r = await j('/api/ios/state'); } catch (e) { r = null; }
+  const warn = $('dfu-warn');
+  if (!r) {
+    if (line) { line.className = 'warn small'; line.textContent = 'التحقق فشل — دوس «افحص الحالة».'; }
+    return;
+  }
+  if (r.mode === 'dfu') {
+    DFU.done = true;
+    if (line) { line.className = 'ok small'; line.textContent = '✓ الجهاز في DFU'; }
+    if (warn) { warn.className = 'ok small'; warn.textContent = 'تمام — الجهاز دخل DFU. اطلع على iTunes/Apple Devices.'; }
+    renderDfuSteps();
+    return;
+  }
+  const last = index === DFU.steps.length - 1;
+  if (line) {
+    line.className = 'muted small';
+    line.textContent = 'الوضع دلوقتي: ' + (r.label || '؟');
+  }
+  if (warn) {
+    warn.className = 'warn small';
+    warn.textContent = last
+      ? 'لسه مش في DFU — غالبًا خرجت بدري. دوس «ابدأ من الأول» وجرّب تاني وأسرع في الخطوات.'
+      : 'كمّل للخطوة اللي بعدها، ولو رجعت للوضع العادي ابدأ من الأول.';
+  }
+}
+
+function iosAskRecovery(){
+  IOS_CONFIRM = true;
+  const box = $('ios-confirm');
+  if (!box) return;
+  box.innerHTML = '<div class="runbox">' +
+    '<p class="warn">متأكد إنك عايز تدخّل الجهاز وضع <b>Recovery</b>؟<br>' +
+    '<span class="cmd" dir="ltr">ideviceenterrecovery &lt;UDID&gt;</span></p>' +
+    '<p class="note">الشاشة هتفضل سودة، والجهاز هيحتاج استعادة أو يخرج لوحده. مفيش مسح ولا restore من هنا.</p>' +
+    '<div class="row">' +
+      '<button class="btn primary" onclick="iosDo()">أيوه، دخّله</button>' +
+      '<button class="btn" onclick="iosCancel()">إلغاء</button>' +
+    '</div></div>';
+}
+function iosCancel(){
+  IOS_CONFIRM = false;
+  const box = $('ios-confirm');
+  if (box) box.innerHTML = '';
+}
+
+async function iosDo(){
+  const box = $('ios-confirm');
+  const line = $('ios-line');
+  IOS_CONFIRM = false;
+  if (box) box.innerHTML = '';
+  if (line) { line.className = 'muted small'; line.textContent = 'بينفّذ…'; }
+  let r;
+  try { r = await post('/api/ios/recovery', {}); }
+  catch (e) { r = {ok: false, error: 'العملية اتقطعت — جرّب تاني.'}; }
+  if (line) {
+    line.className = r.ok ? 'ok small' : 'warn small';
+    line.textContent = r.ok ? ('✓ ' + (r.message || 'تم')) : ('⛔ ' + (r.error || 'فشل'));
+  }
+  if (r.output && line) line.textContent += '\n' + r.output;
+}
+
+async function modesStatus(){
+  const line = $('modes-line');
+  if (!line) return;
+  let r = null;
+  try { r = await j('/api/adb'); } catch (e) { r = null; }
+  const connected = !!(r && (r.connected || (r.status && r.status.connected)));
+  line.className = connected ? 'muted small' : 'warn small';
+  line.textContent = connected
+    ? 'ADB متصل — اختار الوضع اللي عايزه.'
+    : 'مفيش جهاز متصل. وصّل الكابل وفعّل تصحيح USB، وبعدها اختار الوضع.';
+}
+
+function modeAsk(mode){ MODE_CONFIRM = mode; renderModeConfirm(); }
+function modeCancel(){ MODE_CONFIRM = null; renderModeConfirm(); }
+function renderModeConfirm(){
+  const box = $('mode-confirm');
+  if (!box) return;
+  if (!MODE_CONFIRM) { box.innerHTML = ''; return; }
+  const m = MODE_TEXT[MODE_CONFIRM];
+  if (!m) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="runbox">' +
+    '<p class="warn">متأكد إنك عايز تشغّل <b>' + esc(m.label) + '</b>؟<br>' +
+    '<span class="cmd" dir="ltr">' + esc(m.cmd) + '</span></p>' +
+    '<p class="note">إعادة تشغيل بس — مفيش مسح ولا فلاش.</p>' +
+    ((m.steps || []).length ? '<ol class="steps">' + m.steps.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' : '') +
+    (m.limits ? '<p class="note">' + esc(m.limits) + '</p>' : '') +
+    '<div class="row">' +
+      '<button class="btn primary" onclick="modeDo()">أيوه، شغّله</button>' +
+      '<button class="btn" onclick="modeCancel()">إلغاء</button>' +
+    '</div></div>';
+}
+
+async function modeDo(){
+  const mode = MODE_CONFIRM;
+  const out = $('mode-result');
+  MODE_CONFIRM = null;
+  renderModeConfirm();
+  if (!mode) return;
+  if (out) { out.className = 'muted'; out.textContent = 'بينفّذ… استنى لحظة.'; }
+  let r;
+  try { r = await post('/api/device/mode', {mode: mode}); }
+  catch (e) { r = {ok: false, error: 'العملية اتقطعت — جرّب تاني.'}; }
+  if (!out) return;
+  if (r.ok) {
+    out.className = 'ok';
+    out.textContent = '✓ ' + (r.label || MODE_TEXT[mode].label) + ' — ' + (r.message || '');
+  } else {
+    out.className = 'bad';
+    let msg = '⛔ ' + (r.error || 'فشل') +
+      ((r.returncode === null || r.returncode === undefined) ? '' : ' (exit ' + r.returncode + ')');
+    if ((r.steps || []).length) {
+      msg += '\n' + r.steps.map(function(t, i){ return (i + 1) + '. ' + t; }).join('\n');
+    }
+    if (r.limits) msg += '\n' + r.limits;
+    if (r.hint) msg += '\n' + r.hint;
+    if (r.output) msg += '\n\n' + r.output;
+    out.textContent = msg;
+  }
+  if (typeof loadAdb === 'function') safeCall('حالة ADB', loadAdb);
+  safeCall('أوضاع الجهاز', modesStatus);
+}
+
+let ADS_CONFIRM = null;
+let ADS_ICON_DEBUG = null;
+let ADS_ICON_SOURCE = '';
+let ADS_PACKAGE_LIST = null;
+
+function adsFacts(a){
+  const facts = [];
+  facts.push(a.overlay ? '<span class="chip">فوق التطبيقات</span>' : '<span class="chip">مش فوق التطبيقات</span>');
+  const state = a.installer_state || (a.from_store ? 'store' : 'unknown');
+  const src = state === 'store' ? 'من متجر معروف'
+            : (state === 'sideload' ? 'مصدره مش متجر معروف' : 'المصدر مش معروف');
+  facts.push('<span class="chip">' + src + '</span>');
+  if (a.has_icon === false) facts.push('<span class="chip">مفيش أيقونة</span>');
+  else if (a.has_icon !== true) facts.push('<span class="chip">الأيقونة مش معروفة</span>');
+  if (a.notifications) facts.push('<span class="chip">إذن إشعارات</span>');
+  if (a.listener) facts.push('<span class="chip">بيقرا الإشعارات</span>');
+  return facts.join(' ');
+}
+
+function adsCard(a){
+  const reasons = (a.reasons || []).map(r => '<span class="chip warnchip">' + esc(r) + '</span>').join(' ');
+  const confirming = ADS_CONFIRM && ADS_CONFIRM.pkg === a.package;
+  const isRemove = confirming && ADS_CONFIRM.action === 'remove';
+  const confirmBox = confirming ? (
+    '<div class="runbox">' +
+      '<p class="warn">متأكد إنك عايز ' + (isRemove ? 'تشيل' : 'تعطّل') +
+      ' الحزمة دي بالظبط؟<br><b dir="ltr">' + esc(a.package) + '</b></p>' +
+      (isRemove ? '<ol class="steps">' +
+        '<li>يشيل صلاحية «أدمن الجهاز» لو ماسكها.</li>' +
+        '<li>يقفل خدمة «الإتاحة» لو شغالة.</li>' +
+        '<li>يحذف التطبيق للمستخدم.</li>' +
+        '<li>لو الحذف اترفض، يعطّله.</li>' +
+        '<li>ولو لسه رافض، يقولك تشيله يدوي من الإعدادات.</li>' +
+      '</ol>' : '') +
+      '<div class="row">' +
+        '<button class="btn primary" onclick="adsDo(\'' + esc(a.package) + '\',\'' + ADS_CONFIRM.action + '\')">أيوه، ' +
+          (isRemove ? 'شيله' : 'عطّل') + '</button>' +
+        '<button class="btn" onclick="adsCancel()">إلغاء</button>' +
+      '</div>' +
+    '</div>') : '';
+  return '<div class="tpl' + (a.suspicious ? ' suspicious' : '') + '">' +
+    '<div class="head"><b dir="ltr">' + esc(a.package) + '</b>' +
+      (a.suspicious ? '<span class="chip warnchip">مشبوه</span>' : '<span class="chip">عادي</span>') + '</div>' +
+    '<div class="chips">' + reasons + '</div>' +
+    '<div class="chips">' + adsFacts(a) + '</div>' +
+    ((a.notes || []).length ? '<div class="note muted small">' + a.notes.map(esc).join(' · ') + '</div>' : '') +
+    '<div class="cmd" dir="ltr">' + esc(a.path || '') + '</div>' +
+    (a.installer ? '<div class="note" dir="ltr">installer: ' + esc(a.installer) + '</div>' : '') +
+    '<div class="row">' +
+      '<button class="btn small" onclick="adsAsk(\'' + esc(a.package) + '\',\'disable\')">تعطيل</button>' +
+      '<button class="btn small" onclick="adsAsk(\'' + esc(a.package) + '\',\'remove\')">إزالة</button>' +
+      '<span class="muted small" id="ads-msg-' + esc(a.package) + '"></span>' +
+    '</div>' + confirmBox + '</div>';
+}
+
+function renderAds(){
+  const list = $('ads-list');
+  if (!list) return;
+  list.innerHTML = ADS_APPS.length ? ADS_APPS.map(adsCard).join('') :
+    '<div class="card"><p class="muted">مفيش تطبيقات معروضة لسه — دوس «افحص التطبيقات» فوق. ' +
+    'ولو مفيش جهاز متصل، القسم ده بيفضل ظاهر وبيقولك توصّل إيه.</p></div>';
+}
+
+async function adsStatus(){
+  const line = $('ads-line');
+  if (!line) return;
+  let r = null;
+  try { r = await j('/api/adb'); } catch (e) { r = null; }
+  const connected = !!(r && (r.connected || (r.status && r.status.connected)));
+  if (connected) {
+    line.className = 'muted';
+    line.textContent = 'ADB متصل — دوس «افحص التطبيقات» وهات القايمة.';
+  } else {
+    line.className = 'warn';
+    line.textContent = 'مفيش جهاز متصل. وصّل الكابل، فعّل «تصحيح USB» من خيارات المطوّر، ' +
+      'ووافق على الكمبيوتر من شاشة الموبايل — وبعدها دوس «افحص التطبيقات».';
+  }
+  if (!ADS_APPS.length) renderAds();
+}
+
+function adsIconDebug(){
+  const card = $('ads-icon-card');
+  const out = $('ads-icon-out');
+  if (!card || !out) return;
+  if (card.hidden === false) { card.hidden = true; return; }
+  card.hidden = false;
+  if ((!ADS_ICON_DEBUG || !ADS_ICON_DEBUG.length) && (!ADS_PACKAGE_LIST || !ADS_PACKAGE_LIST.length)) {
+    out.textContent = 'لسه ما فيش مخرجات — دوس «افحص التطبيقات» الأول.';
+    return;
+  }
+  const rows = (ADS_PACKAGE_LIST || []).map(function(p){
+    const state = p.disabled ? 'معطّل' : 'شغال';
+    const icon = p.has_icon === true ? 'ليه أيقونة'
+               : (p.has_icon === false ? 'مفيش أيقونة' : 'الأيقونة مش معروفة');
+    return p.package + ' — ' + state + ' — ' + icon +
+      (p.suspicious ? ' — مشبوه' : '');
+  });
+  const head = rows.length
+    ? 'قايمة التطبيقات (' + rows.length + '):\n' + rows.join('\n') + '\n\n'
+    : '';
+  out.textContent = head + (ADS_ICON_DEBUG || []).map(function(a, i){
+    const extra = (a.found_count === undefined) ? '' :
+      ('حزم لقاها: ' + a.found_count + '  ·  منها من تطبيقات المستخدم: ' + a.overlap + '\n' +
+       'أول ١٠ أسماء: ' + (a.found_sample || '(مفيش)') + '\n');
+    const verdict = a.verdict ? ('النتيجة: ' + a.verdict + '\n') : '';
+    return '— محاولة ' + (i + 1) + ' —\n' + a.cmd + '\n' +
+      'exit: ' + (a.returncode === null || a.returncode === undefined ? '؟' : a.returncode) +
+      '  ok: ' + (a.ok ? 'yes' : 'no') + '\n' + extra + verdict +
+      'stdout (أول ٢٠ سطر):\n' + (a.stdout_head || '(فاضي)') + '\n' +
+      'stderr (أول ٥ أسطر):\n' + (a.stderr_head || '(فاضي)');
+  }).join('\n\n');
+}
+
+function adsIconSourceText(src){
+  if (src === 'brief') return 'طريقة فحص الأيقونات: الأمر السريع (--brief) — نجح.';
+  if (src === 'alt') return 'طريقة فحص الأيقونات: الصيغة الكاملة بدون --brief — نجحت.';
+  if (src === 'pm') return 'طريقة فحص الأيقونات: pm query-activities — نجحت.';
+  if (src === 'resolve') return 'طريقة فحص الأيقونات: سؤال لكل حزمة لوحدها (أبطأ وأدق) — نجح.';
+  if (src === 'dump') return 'طريقة فحص الأيقونات: dumpsys package لكل حزمة — نجح.';
+  if (src === 'none') return 'طريقة فحص الأيقونات: كل الطرق رجعت فاضية — الأيقونات مش معروفة.';
+  return '';
+}
+
+async function scanAds(){
+  const line = $('ads-line');
+  const stop = startTicker(line, 'بيفحص التطبيقات…');
+  let r;
+  try {
+    r = await post('/api/ads/scan', {});
+  } catch (e) {
+    if (stop) stop();
+    if (line) { line.className = 'warn'; line.textContent = '⛔ الفحص اتقطع — جرّب تاني.'; }
+    return;
+  }
+  if (stop) stop();
+  ADS_CONFIRM = null;
+  if (!r.ok) {
+    ADS_APPS = [];
+    renderAds();
+    if (line) { line.className = 'warn'; line.textContent = '⛔ ' + (r.error || 'الفحص فشل'); }
+    return;
+  }
+  ADS_APPS = r.apps || [];
+  ADS_ICON_DEBUG = r.icon_debug || null;
+  ADS_ICON_SOURCE = r.icon_source || '';
+  ADS_PACKAGE_LIST = r.package_list || null;
+  const iconLine = $('ads-icon-line');
+  if (iconLine) { iconLine.className = 'muted small'; iconLine.textContent = adsIconSourceText(ADS_ICON_SOURCE); }
+  const iconCard = $('ads-icon-card');
+  if (iconCard) iconCard.hidden = true;
+  const s = r.summary || {};
+  if (line) { line.className = 'ok'; line.textContent = 'خلص — ' + r.seconds + ' ثانية'; }
+  const sum = $('ads-summary');
+  if (sum) sum.innerHTML =
+    '<div class="chips">' +
+      '<span class="chip">تطبيقات المستخدم: ' + (s.total || 0) + '</span>' +
+      '<span class="chip warnchip">مشبوه: ' + (s.suspicious || 0) + '</span>' +
+      '<span class="chip">فوق التطبيقات: ' + (s.overlay || 0) + '</span>' +
+      '<span class="chip">مصدره مش متجر: ' + (s.sideloaded || 0) + '</span>' +
+      '<span class="chip">مصدره مش معروف: ' + (s.unknown_installer || 0) + '</span>' +
+      '<span class="chip">مفيش أيقونة: ' + (s.no_icon || 0) + '</span>' +
+    '</div>' +
+    (s.icon_check_available === false
+      ? '<p class="warn small">فحص الأيقونات مش متاح على الجهاز ده (أمر اللانشر رجع فاضي)، ' +
+        'فالتنبيه هنا معتمد على «الظهور فوق التطبيقات» بس.</p>'
+      : '');
+  renderAds();
+}
+
+function adsAsk(pkg, action){ ADS_CONFIRM = {pkg: pkg, action: action}; renderAds(); }
+function adsCancel(){ ADS_CONFIRM = null; renderAds(); }
+
+async function adsDo(pkg, action){
+  const msg = $('ads-msg-' + pkg);
+  if (msg) msg.textContent = 'بيشتغل… (ممكن ياخد دقيقة)';
+  const url = (action === 'remove') ? '/api/ads/remove' : '/api/ads/action';
+  const body = (action === 'remove') ? {package: pkg} : {package: pkg, action: action};
+  let r;
+  try {
+    r = await post(url, body);
+  } catch (e) {
+    r = {ok: false, error: 'العملية اتقطعت — جرّب تاني.'};
+  }
+  ADS_CONFIRM = null;
+  const lines = (r.steps || []).map(st =>
+    (st.ok ? '✓ ' : '✗ ') + st.step + (st.output ? ' — ' + st.output : '') +
+    (st.error && !st.ok ? ' — ' + st.error : '')).join('\n');
+  if (r.ok) {
+    ADS_APPS = ADS_APPS.filter(a => a.package !== pkg);
+    renderAds();
+    const box = $('ads-msg-' + pkg);
+    if (box) box.textContent = '✓ ' + (r.message || 'تمام');
+  } else {
+    renderAds();
+    const box = $('ads-msg-' + pkg);
+    if (box) box.textContent = '⛔ ' + (r.error || 'فشل');
+  }
+  // نعرض الخطوات في لوحة السجل السريع تحت القايمة
+  const out = $('ads-out');
+  if (out) {
+    out.textContent = (lines || 'مفيش خطوات.') + (r.error ? '\n\n' + r.error : '');
+    out.hidden = false;
+  }
+  loadLog();
+}
+
+/* ------- حالة ADB ------- */
+function renderAdb(info){
+  const el = $('adb-line');
+  if (!el) return;
+  const kind = info && info.connected ? 'good' : (info && info.found ? 'warn' : 'bad');
+  el.className = 'adbline ' + kind;
+  el.innerHTML = '<span class="dot"></span> ' + esc((info && info.line) || 'ADB: مش معروف');
+  const fix = $('adb-fix');
+  if (fix) fix.hidden = !!(info && info.connected);
+  const wrap = $('adb-raw-wrap');
+  const pre = $('adb-raw');
+  if (wrap && pre) {
+    const raw = (info && info.raw) || '';
+    wrap.hidden = !raw;
+    pre.textContent = raw;
+  }
+}
+
+async function repairAdb(){
+  const line = $('adb-line');
+  const wrap = $('adb-raw-wrap');
+  const pre = $('adb-raw');
+  const stopTicker = startTicker(line, 'بصلّح الاتصال…');
+  if (line) line.className = 'adbline warn';
+  if (wrap && pre) { wrap.hidden = false; pre.textContent = 'بيشتغل…'; }
+  const r = await post('/api/adb/repair', {});
+  stopTicker();
+  const steps = (r.steps || []).map(st => {
+    const ok = st.ok ? '✓' : '✗';
+    return ok + ' ' + (st.step || '') +
+      (st.pid ? ' — PID ' + st.pid : '') +
+      (st.name ? ' — ' + st.name : '') +
+      (st.port ? ' — بورت ' + st.port : '') +
+      (st.note ? ' — ' + st.note : '') +
+      (st.error ? ' — ' + st.error : '');
+  }).join('\n');
+  if (r.status) renderAdb({...r.status, line: r.status.line || ''});
+  else await loadAdb();
+  const diag = r.diag || {};
+  const diagText = diag.profile ? [
+    '',
+    '— تشخيص بيت المستخدم —',
+    'USERPROFILE: ' + diag.profile,
+    'مجلد .android موجود؟ ' + (diag.android_dir_exists ? 'أيوه' : 'لأ') + ' — ' + (diag.android_dir || ''),
+    'ملف adbkey موجود؟ ' + (diag.adbkey ? 'أيوه' : 'لأ'),
+    'مجلد البيت الإنجليزي: ' + (diag.adb_home || '') +
+      ' (' + (diag.adb_home_writable ? 'قابل للكتابة' : 'مش قابل للكتابة') + ')',
+    diag.non_ascii_profile ? 'مسار المستخدم فيه حروف غير إنجليزية' : 'مسار المستخدم إنجليزي'
+  ].join('\n') : '';
+  if (wrap && pre) {
+    pre.textContent = (steps || 'مفيش خطوات.') + (r.ok ? '' : diagText);
+    wrap.hidden = false;
+    wrap.open = true;
+  }
+  const fix = $('adb-fix');
+  if (fix) fix.hidden = !!(r.status && r.status.connected);
+}
+
+async function loadAdb(){
+  const r = await j('/api/adb');
+  if (r && r.line) {
+    renderAdb(r);
+    const pill = $('home-pill');
+    if (pill) pill.innerHTML = 'الوضع: <b>' + (r.connected ? 'ADB متصل' : 'مفيش اتصال') + '</b>';
+  }
+}
+
+/* ------- القراءة الواحدة ------- */
+let LAST_READ = null;
+
+function readCard(card){
+  const rows = (card.rows || []).map(r =>
+    '<tr><th>' + esc(r.k) + '</th><td' + (r.ltr ? ' dir="ltr"' : '') + '>' +
+    (esc(r.v) || '<span class="muted">—</span>') + '</td></tr>').join('');
+  return '<div class="card" id="card-' + esc(card.key) + '"><h3>' + esc(card.title) + '</h3>' +
+    '<table>' + rows + '</table>' +
+    (card.note ? '<p class="note">' + esc(card.note) + '</p>' : '') + '</div>';
+}
+
+function fillSummary(){
+  const r = LAST_READ;
+  const boxes = document.querySelectorAll('.devsum');
+  if (!r || !r.cards || !r.cards.length) return;
+  const rows = (r.cards[0].rows || []).map(x =>
+    '<tr><th>' + esc(x.k) + '</th><td' + (x.ltr ? ' dir="ltr"' : '') + '>' + (esc(x.v) || '—') + '</td></tr>').join('');
+  boxes.forEach(b => b.innerHTML = '<table>' + rows + '</table>');
+}
+
+function renderRead(r){
+  LAST_READ = r;
+  const modeText = {adb: 'ADB', fastboot: 'Fastboot', usb: 'من ويندوز (بدون ADB)', none: 'مفيش'}[r.mode] || r.mode;
+  const bar = $('read-bar');
+  if (r.ok) {
+    bar.className = 'okbar';
+    const secs = (r.seconds >= 0.1) ? r.seconds + ' ثانية' : 'أقل من ٠٫١ ثانية';
+    bar.textContent = 'اتقرا من ' + modeText + ' — ' + secs + ' · ' +
+      (r.cards || []).length + ' كروت · اتسجل في السجل';
+    const pill = $('home-pill');
+    if (pill) pill.innerHTML = 'الوضع: <b>' + modeText + '</b>';
+  } else {
+    bar.className = 'warnbar';
+    // الشريط العلوي بيحكي حالة ADB الحقيقية، مش نتيجة القراءة
+    const pill0 = $('home-pill');
+    const adbOk = !!(r.adb && r.adb.connected);
+    if (pill0) pill0.innerHTML = 'الوضع: <b>' + (adbOk ? 'ADB متصل' : 'مفيش اتصال') + '</b>';
+    bar.textContent = 'القراءة الكاملة محتاجة ADB أو Fastboot. اللي ظاهر تحت هو اللي ويندوز شايفه.' +
+      ((r.warnings && r.warnings.length) ? ' — ' + r.warnings[0] : '');
+  }
+  if (r.adb) renderAdb({...r.adb, line: r.adb_line});
+  const host = $('read-cards');
+  host.innerHTML = (r.cards || []).map(readCard).join('') ||
+    '<p class="muted">مفيش بيانات. وصّل الجهاز وجرّب تاني.</p>';
+  document.querySelectorAll('.readgrid[id^="cards-"]').forEach(host => { host.hidden = true; host.innerHTML = ''; });
+  if (r.section) {
+    const host = $('cards-' + r.section);
+    if (host) {
+      host.innerHTML = (r.cards || []).map(readCard).join('');
+      host.hidden = false;
+      const sum = host.parentElement.querySelector('.devsum');
+      if (sum) sum.closest('.card').hidden = true;  // الكروت الكاملة كفاية
+    }
+  }
+  const iosTools = $('ios-tools');
+  if (iosTools) {
+    iosTools.hidden = (r.mode !== 'ios');
+    if (r.mode === 'ios') $('ios-serial').value = r.serial_full || '';
+  }
+  $('read-actions').hidden = false;
+  const readSteps = (r.steps || []).map(st =>
+    (st.ok ? '✓ ' : '✗ ') + st.cmd +
+    (st.ok ? '' : ' → كود ' + (st.returncode === null || st.returncode === undefined ? '—' : st.returncode))).join('\n');
+  $('read-raw').textContent =
+    (readSteps ? '— أوامر القراءة —\n' + readSteps + '\n\n' : '') +
+    (r.error_text ? 'سبب الفشل:\n' + r.error_text + '\n\n' : '') +
+    (r.raw || 'مفيش مخرجات خام.');
+  fillSummary();
+  if (r.ok && r.section) {
+    gotoSection(r.section);
+    document.querySelectorAll('.autobar').forEach(banner => {
+      banner.hidden = false;
+      banner.textContent = 'انتقلت هنا تلقائيًا لأن الجهاز ' + (r.brand || '') +
+        ' — ارجع للرئيسية في أي وقت من الزرار فوق.';
+    });
+  }
+}
+
+async function copySerial(){
+  const box = $('ios-serial');
+  const msg = $('ios-copy-msg');
+  if (!box || !box.value) return;
+  try { await navigator.clipboard.writeText(box.value); msg.textContent = 'اتنسخ ✓ — الصقه في صفحة Apple.'; }
+  catch (e) { box.select(); msg.textContent = 'اختار السيريال وانسخه بـ Ctrl+C.'; }
+}
+
+async function readDevice(){
+  const btn = $('read-btn');
+  const bar = $('read-bar');
+  btn.disabled = true; btn.textContent = 'بيقرا…';
+  bar.className = 'muted'; bar.textContent = 'جارٍ القراءة…';
+  const stopTicker = startTicker($('adb-line'), 'بيقرا من الجهاز…');
+  let r;
+  try { r = await post('/api/read', {}); }
+  catch (e) { r = {ok: false, cards: [], warnings: ['البرنامج مش بيرد — اتأكد إن نافذته مفتوحة.'], mode: 'none', seconds: 0}; }
+  stopTicker();
+  btn.disabled = false; btn.textContent = 'اقرأ الجهاز';
+  renderRead(r);
+}
+
+async function readUsbOnly(){
+  const out = $('usbOut');
+  out.innerHTML = '<p class="muted">جارٍ القراءة من ويندوز…</p>';
+  const r = await j('/api/usb');
+  out.innerHTML = usbResultHtml(r);
+}
+
+/* ------- برامج مساعدة متسطبة (3uTools) ------- */
+async function loadApps(){
+  const box = $('app-3utools');
+  if (!box) return;
+  const r = await j('/api/apps');
+  const app = (r.apps || []).find(a => a.id === '3utools');
+  if (!app || !app.installed) {
+    box.className = 'muted';
+    box.innerHTML = '<p>مش متسطّب على الجهاز ده. القسم شغال عادي من غيره — 3uTools اختياري.</p>' +
+      (r.note ? '<p class="note">' + esc(r.note) + '</p>' : '');
+    return;
+  }
+  box.className = '';
+  box.innerHTML = '<p class="ok">متسطّب' + (app.version ? ' — إصدار ' + esc(app.version) : '') +
+    (app.source ? ' <span class="chip">' + esc(app.source) + '</span>' : '') + '</p>' +
+    '<div class="row"><button class="btn" onclick="openApp(\'3utools\')">افتح 3uTools</button></div>' +
+    '<p class="note">البرنامج بيفتحه بس — مفيش أي أمر بيتنفّذ جواه ولا اعتماد عليه.</p>' +
+    '<p class="note" id="app-msg"></p>';
+}
+
+async function openApp(id){
+  const msg = $('app-msg');
+  if (msg) msg.textContent = 'بيفتح…';
+  const r = await post('/api/apps/open', {id: id});
+  if (msg) msg.textContent = r.ok ? 'اتفتح ✓' : ('⛔ ' + (r.error || 'مش عارف أفتحه'));
+}
+
+/* ------- البداية ------- */
+status(); loadShop(); loadTemplates(); loadDevices(); loadLog(); loadModules(); loadDrivers(); loadApps(); loadAdb();
+// حالة ADB بتتحدّث لوحدها كل 8 ثواني (بدون تسجيل في السجل)
+setInterval(loadAdb, 8000);
+const startSec = (location.hash || '').replace('#', '');
+if (SECTIONS.includes(startSec)) gotoSection(startSec); else gotoSection('sec-home');
+
+</script>
+</body>
+</html>
