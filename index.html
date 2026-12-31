@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أداة الورشة الموحدة v0.38</title>
+<title>أداة الورشة الموحدة v0.39</title>
 <style>
 
 
@@ -393,13 +393,14 @@ table.tbl .res{max-width:260px; overflow:hidden; text-overflow:ellipsis; white-s
 .photobox{display:flex;flex-direction:column;gap:4px;align-items:center}
 .photobox img{width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .decl{font-size:12.5px;line-height:1.9;padding-inline-start:18px}
+.warnhint{color:#f0b429}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="brand2">
     <span class="logo">9</span>
-    <div><b>أداة الورشة</b> <span class="badge">v0.38</span><div class="tiny">بدون إنترنت · قراءة فقط</div></div>
+    <div><b>أداة الورشة</b> <span class="badge">v0.39</span><div class="tiny">بدون إنترنت · قراءة فقط</div></div>
   </div>
   <div class="caps" id="caps">
     <button class="cap" onclick="gotoSection('sec-ops')"><span>أدوات مكتشفة</span><b id="cap-tools">—</b></button>
@@ -459,6 +460,7 @@ table.tbl .res{max-width:260px; overflow:hidden; text-overflow:ellipsis; white-s
         <div class="cell"><span>صحة البطارية</span><b id="dev-batt-health">—</b></div>
         <div class="cell"><span>نوكس (Warranty Void)</span><b id="dev-knox">—</b></div>
         <div class="cell"><span>البوت لودر</span><b id="dev-boot">—</b></div>
+        <div class="cell"><span>الشيبست (قايمة الأجهزة)</span><b id="dev-chip">—</b></div>
         <div class="cell"><span>آخر قراءة</span><b id="dev-last">—</b></div>
       </div>
       <div class="devacts">
@@ -480,6 +482,7 @@ table.tbl .res{max-width:260px; overflow:hidden; text-overflow:ellipsis; white-s
         <button class="bigbtn" id="read-btn" onclick="readDevice()">اقرأ الجهاز</button>
         <div class="adbline" id="adb-line"><span class="dot"></span> جارٍ فحص ADB…</div>
         <div class="hint">بيشتغل في وضع ADB أو Fastboot. لو الجهاز على درايفر نقل الملفات بس، هيقرا اللي ويندوز شايفه.</div>
+        <div class="hint" id="devicesdb-note">قايمة الأجهزة (data/devices.csv) بتتحدث شهريًا من mfdl.io — الأداة بتقراها محليًا بدون إنترنت.</div>
         <div class="row" id="adb-fix" hidden style="justify-content:center;margin-top:10px">
           <button class="btn small" onclick="repairAdb()">أصلح اتصال ADB</button>
         </div>
@@ -1553,6 +1556,22 @@ async function loadShop(){
 async function saveShop(){
   const r = await post('/api/shop', {name: $('shop-name').value, phone: $('shop-phone').value});
   $('shop-msg').textContent = r.ok ? 'اتحفظ' : (r.error || 'حصل خطأ');
+}
+
+/* ------- قايمة الأجهزة (mfdl.io) ------- */
+async function loadDevicesDb(){
+  const note = $('devicesdb-note');
+  if (!note) return;
+  try {
+    const r = await j('/api/devicesdb');
+    if (r && r.present){
+      note.textContent = 'قايمة الأجهزة: ' + r.rows + ' جهاز من mfdl.io (بتتحدث شهريًا) — الملف: data/devices.csv';
+      note.className = 'hint';
+    } else {
+      note.textContent = 'قايمة الأجهزة (devices.csv) مش موجودة — حطها في مجلد data جوه مجلد البرنامج عشان تعرف اسم الشيبست. الأداة شغالة عادي من غيرها.';
+      note.className = 'hint warnhint';
+    }
+  } catch (e) {}
 }
 
 /* ------- استمارة استلام جهاز ------- */
@@ -2797,7 +2816,7 @@ async function openApp(id){
 }
 
 /* ------- البداية ------- */
-status(); loadShop(); loadTemplates(); loadDevices(); loadLog(); loadModules(); loadDrivers(); loadApps(); loadAdb();
+status(); loadDevicesDb(); loadShop(); loadTemplates(); loadDevices(); loadLog(); loadModules(); loadDrivers(); loadApps(); loadAdb();
 // حالة ADB بتتحدّث لوحدها كل 8 ثواني (بدون تسجيل في السجل)
 setInterval(loadAdb, 8000);
 const startSec = (location.hash || '').replace('#', '');
@@ -3091,6 +3110,7 @@ async function paintDevCard(){
     : na);
   set('dev-knox', findRow(['Warranty Void']) || na);
   set('dev-boot', findRow(['البوت لودر']) || na);
+  set('dev-chip', findRow(['الشيبست (قاعدة الأجهزة)']) || na);
   set('dev-storage', storage || na);
   set('dev-net', net || na);
   set('dev-last', LAST_READ_AT ? fmtClock(new Date(LAST_READ_AT).toISOString()) : '—');

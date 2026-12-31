@@ -48,6 +48,7 @@ import samloader_tool
 import spd_tool
 import local_apps
 import usb_scan
+import devices_db
 import intake
 import mtp_read
 from modules_data import MODULES
@@ -55,7 +56,7 @@ from templates_data import FAULT_TEMPLATES
 
 BASE = Path(__file__).resolve().parent
 LOG_FILE = Path(os.environ.get("WORKSHOP_LOG_FILE") or (BASE / "logs" / "evidence-log.jsonl"))
-VERSION = "0.38.0"
+VERSION = "0.39.0"
 TYPED_CONFIRMATION = "أؤكد"
 # قد إيه بنستنى بعد أمر إعادة التشغيل قبل ما نقرا الحالة تاني
 MODE_WAIT_SECONDS = 1.5
@@ -95,6 +96,21 @@ MODULES_BY_ID = {m["id"]: m for m in MODULES}
 
 
 # ---------------------------------------------------------------- سجل الدليل
+
+def _attach_chipset(cards: list, model_code: str, model_name: str = "") -> list:
+    """يضيف صفوف الشيبست من قاعدة الأجهزة المحلية لكارت الهوية."""
+    if not cards:
+        return cards
+    found = devices_db.lookup(model_code, model_name)
+    extra = [device_info.row(item["k"], item["v"], ltr=item.get("ltr", False))
+             for item in devices_db.rows(found)]
+    for card in cards:
+        if card.get("key") == "identity":
+            card["rows"].extend(extra)
+            return cards
+    cards[0]["rows"].extend(extra)
+    return cards
+
 
 def _b64_bytes(value) -> bytes:
     """فك base64 جاي من الواجهة (حد أقصى ٥ ميجا). بيرجّع b'' لو مش صالح."""
@@ -1043,10 +1059,15 @@ def read_device() -> dict:
             if text.strip():
                 info = device_info.parse_info(text)
                 brand = info["props"].get("ro.product.manufacturer", "")
+                props = info["props"]
+                cards = _attach_chipset(device_info.cards_from_info(info),
+                                        props.get("ro.product.model", ""),
+                                        props.get("ro.product.marketname", "")
+                                        or props.get("ro.product.model", ""))
                 result = finish(ok=True, mode="adb", brand=brand,
                                 section=device_info.section_for(brand),
-                                chip=device_info.chipset(info["props"]),
-                                cards=device_info.cards_from_info(info),
+                                chip=device_info.chipset(props),
+                                cards=cards,
                                 raw=text[:6000], steps=steps)
                 return result
 
@@ -1108,6 +1129,8 @@ def read_device() -> dict:
         result["warnings"].append(mtp_read.NOTICE)
         cards = device_info.mtp_cards(mtp)
         brand = (mtp["devices"][0].get("vendor") or "")
+        _attach_chipset(cards, mtp["devices"][0].get("model", ""),
+                        mtp["devices"][0].get("name", ""))
         return finish(ok=True, mode="mtp", brand=brand, section="", cards=cards,
                       raw=(mtp.get("raw") or "")[:6000])
     if mtp.get("note"):
@@ -1484,6 +1507,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": "مفيش شعار مرفوع"}, 404)
             kind = "image/png" if logo.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
             return self._download_bytes(logo.read_bytes(), kind, "shop-logo", inline=True)
+        if path == "/api/devicesdb":
+            return self._json(devices_db.status())
         if path == "/api/intake":
             device_id = (query.get("id") or [""])[0]
             device = store.find_device(device_id) if device_id else None
