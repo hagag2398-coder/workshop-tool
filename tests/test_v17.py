@@ -1,6 +1,6 @@
 """اختبارات v0.17: أول تجربة من غير أدوات اتصال (adb/fastboot).
 
-محمد فتح البرنامج على ويندوز من غير platform-tools، فشاشة الفحص طلعت «الحالة: tools-missing»
+الفني فتح البرنامج على ويندوز من غير platform-tools، فشاشة الفحص طلعت «الحالة: tools-missing»
 وطلبت منه يثبّت أدوات كأن البرنامج ناقص. الصح: الحالة بالعربي، ورسالة تقول إن الأدوات
 اختيارية وإن سجل الأجهزة والإيصال شغالين، وزرار ينقله على سجل الأجهزة.
 """
@@ -95,7 +95,7 @@ class ScanUiTests(unittest.TestCase):
         self.assertIn("gotoSection('sec-devices')", INDEX)
 
     def test_codename_placeholders_look_like_examples(self):
-        # المشكلة اللي محمد شافها: التلميح «merlin» بان كأنه قراءة
+        # المشكلة اللي الفني شافها: التلميح «merlin» بان كأنه قراءة
         self.assertEqual(INDEX.count('placeholder="merlin"'), 0)
         self.assertEqual(INDEX.count('placeholder="مثال: merlin"'), 2)
 

@@ -148,7 +148,8 @@ class OldButtonsStillWiredTests(unittest.TestCase):
                  "/api/ios/state", "/api/device/",
                  "/api/pymd3/status", "/api/samloader/status", "/api/spd/status",
                  "/api/edl/status", "/api/mtk/status", "/api/mtk/progress",
-                 "/api/mtk/partitions", "/api/mtk/partition", "/api/mtk/read-partition"}
+                 "/api/mtk/partitions", "/api/mtk/partition", "/api/mtk/read-partition",
+                 "/api/intake"}
         extra = {u for u in urls if u not in known}
         self.assertEqual(extra, set(), extra)
 
@@ -171,7 +172,7 @@ class PartsScreenTests(unittest.TestCase):
 
 class VersionTests(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(app.VERSION, "0.36.1")
+        self.assertEqual(app.VERSION, "0.38.0")
 
 
 if __name__ == "__main__":

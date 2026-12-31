@@ -225,8 +225,8 @@ class UiTests(unittest.TestCase):
         self.assertIn("r.dump_display || r.dump_file", INDEX)
 
     def test_version(self):
-        self.assertEqual(app.VERSION, "0.36.1")
-        self.assertIn("v0.36.1", INDEX)
+        self.assertEqual(app.VERSION, "0.38.0")
+        self.assertIn("v0.38", INDEX)
 
 
 if __name__ == "__main__":

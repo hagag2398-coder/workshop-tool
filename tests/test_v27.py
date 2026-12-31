@@ -1,6 +1,6 @@
 """اختبارات v0.23: adb في بيت إنجليزي جوّه الأداة + ٣ محاولات + تشخيص.
 
-السبب الحقيقي على جهاز محمد: adb بيكتب .android/adbkey في %USERPROFILE%،
+السبب الحقيقي على جهاز الفني: adb بيكتب .android/adbkey في %USERPROFILE%،
 ولو اسم المستخدم فيه حروف غير إنجليزية أو صلاحيات غريبة، start-server بيلف.
 الحل: HOME/USERPROFILE على مجلد adb-home جوّه التوزيعة، و٣ ترتيبات مختلفة.
 """
@@ -158,10 +158,10 @@ class StrategyTests(unittest.TestCase):
 
 class DiagnoseTests(unittest.TestCase):
     def test_diagnose_reports_profile_and_adbkey(self):
-        with mock.patch.dict(os.environ, {"USERPROFILE": str(Path(TMP) / "محمد")}), \
+        with mock.patch.dict(os.environ, {"USERPROFILE": str(Path(TMP) / "الفني")}), \
              mock.patch.object(adb_tools, "ADB_HOME", Path(TMP) / "adb-home3"):
             info = adb_tools.diagnose()
-        self.assertEqual(info["profile"], str(Path(TMP) / "محمد"))
+        self.assertEqual(info["profile"], str(Path(TMP) / "الفني"))
         self.assertTrue(info["non_ascii_profile"])
         self.assertIn(".android", info["android_dir"])
         self.assertFalse(info["adbkey"])

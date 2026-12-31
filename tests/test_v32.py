@@ -122,7 +122,7 @@ class ProblemParseTests(unittest.TestCase):
 
 
 class SpdTests(unittest.TestCase):
-    """SPD / Spreadtrum / Unisoc — الباك اللي محمد لقاه كان ناقصها."""
+    """SPD / Spreadtrum / Unisoc — الباك اللي الفني لقاه كان ناقصها."""
 
     def test_category_exists(self):
         self.assertIn("spd", driver_scan.CATEGORIES)

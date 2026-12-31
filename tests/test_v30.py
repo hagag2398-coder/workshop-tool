@@ -272,7 +272,7 @@ def _android10_scan(n=20, launcher_text=""):
 
 
 class Android10Tests(unittest.TestCase):
-    """اللي حصل عند محمد على J6+ (أندرويد ١٠): ٢٠ تطبيق كلهم اتعلّموا «مشبوه»."""
+    """اللي حصل عند الفني على J6+ (أندرويد ١٠): ٢٠ تطبيق كلهم اتعلّموا «مشبوه»."""
 
     def test_twenty_preinstalled_apps_are_not_all_suspicious(self):
         result = _android10_scan(20)
@@ -344,7 +344,7 @@ KNOWN_APPS = ("com.facebook.katana", "com.whatsapp", "com.google.android.youtube
 
 
 class KnownAppTests(unittest.TestCase):
-    """تطبيق معروف بيتعلّم «مشبوه» = فشل عندنا، مش إشارة (كلام محمد عن فيسبوك)."""
+    """تطبيق معروف بيتعلّم «مشبوه» = فشل عندنا، مش إشارة (كلام الفني عن فيسبوك)."""
 
     def test_known_apps_are_never_suspicious_even_with_every_flag(self):
         third = {p: f"/data/app/{p}/base.apk" for p in KNOWN_APPS}
@@ -379,7 +379,7 @@ class KnownAppTests(unittest.TestCase):
 
 
 class IconDebugTests(unittest.TestCase):
-    """تشخيص فحص الأيقونات: الطرق التلاتة + المخرجات اللي محمد هيصورها."""
+    """تشخيص فحص الأيقونات: الطرق التلاتة + المخرجات اللي الفني هيصورها."""
 
     def _scan(self, brief="", alt="", resolve_map=None):
         resolve_map = resolve_map or {}
@@ -497,7 +497,7 @@ class IconDebugTests(unittest.TestCase):
         self.assertIn("android.intent.category.LAUNCHER", argv)
 
 
-# مخرجات حقيقية من جهاز محمد (Samsung J6+ / أندرويد ١٠) — ٤٢ نشاط في اللانشر
+# مخرجات حقيقية من جهاز الفني (Samsung J6+ / أندرويد ١٠) — ٤٢ نشاط في اللانشر
 REAL_LAUNCHER = """42 activities found:
   Activity #0:
     priority=500 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
@@ -853,7 +853,7 @@ ADB_PATH = "/abs/adb"
 class CommandShapeTests(unittest.TestCase):
     """الأمر النهائي اللي بيتنفذ: مسار adb المطلق مرة واحدة، وبعده arguments بس.
 
-    العطل اللي ظهر عند محمد: `adb.exe adb shell ...` لأن الأوامر كانت بتبدأ بـ"adb"
+    العطل اللي ظهر عند الفني: `adb.exe adb shell ...` لأن الأوامر كانت بتبدأ بـ"adb"
     والتقسيم كان بيحط المسار المطلق قبله. الاختبارات دي بتمنع رجوعه.
     """
 
