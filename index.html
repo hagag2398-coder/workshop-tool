@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أداة الورشة الموحدة v0.36.1</title>
+<title>أداة الورشة الموحدة v0.37</title>
 <style>
 
 
@@ -385,7 +385,7 @@ table.tbl .res{max-width:260px; overflow:hidden; text-overflow:ellipsis; white-s
 <header class="top">
   <div class="brand2">
     <span class="logo">9</span>
-    <div><b>أداة الورشة</b> <span class="badge">v0.36.1</span><div class="tiny">بدون إنترنت · قراءة فقط</div></div>
+    <div><b>أداة الورشة</b> <span class="badge">v0.37</span><div class="tiny">بدون إنترنت · قراءة فقط</div></div>
   </div>
   <div class="caps" id="caps">
     <button class="cap" onclick="gotoSection('sec-ops')"><span>أدوات مكتشفة</span><b id="cap-tools">—</b></button>
@@ -442,6 +442,9 @@ table.tbl .res{max-width:260px; overflow:hidden; text-overflow:ellipsis; white-s
         <div class="cell"><span>البطارية</span><b id="dev-batt">—</b></div>
         <div class="cell"><span>التخزين</span><b id="dev-storage">—</b></div>
         <div class="cell"><span>الشبكة</span><b id="dev-net">—</b></div>
+        <div class="cell"><span>صحة البطارية</span><b id="dev-batt-health">—</b></div>
+        <div class="cell"><span>نوكس (Warranty Void)</span><b id="dev-knox">—</b></div>
+        <div class="cell"><span>البوت لودر</span><b id="dev-boot">—</b></div>
         <div class="cell"><span>آخر قراءة</span><b id="dev-last">—</b></div>
       </div>
       <div class="devacts">
@@ -2410,10 +2413,11 @@ function renderRead(r){
   const modeText = {adb: 'ADB', fastboot: 'Fastboot', usb: 'من ويندوز (بدون ADB)', none: 'مفيش'}[r.mode] || r.mode;
   const bar = $('read-bar');
   if (r.ok) {
-    bar.className = 'okbar';
+    bar.className = (r.mode === 'mtp') ? 'warnbar' : 'okbar';
     const secs = (r.seconds >= 0.1) ? r.seconds + ' ثانية' : 'أقل من ٠٫١ ثانية';
     bar.textContent = 'اتقرا من ' + modeText + ' — ' + secs + ' · ' +
-      (r.cards || []).length + ' كروت · اتسجل في السجل';
+      (r.cards || []).length + ' كروت · اتسجل في السجل' +
+      ((r.mode === 'mtp') ? ' — ' + ((r.warnings && r.warnings[0]) || 'قراءة سطحية عبر MTP') : '');
     // الشريط العلوي بيفضل بيحكي حالة الاتصال — وضع القراءة مكانه الشريط ده
     setHomePill(r.adb || {});
   } else {
@@ -2451,6 +2455,8 @@ function renderRead(r){
     (r.error_text ? 'سبب الفشل:\n' + r.error_text + '\n\n' : '') +
     (r.raw || 'مفيش مخرجات خام.');
   fillSummary();
+  LAST_READ_AT = Date.now();
+  paintDevCard();
   if (r.ok && r.section) {
     gotoSection(r.section);
     document.querySelectorAll('.autobar').forEach(banner => {
@@ -2786,44 +2792,64 @@ async function paintDevCard(){
   const battState = rowValue('الحالة');
   const storage = rowValue('فاضي في /data') || findRow(['فاضي']);
   const net = findRow(['الشبكة', 'المشغل', 'الشريحة']);
+  const read = (typeof LAST_READ !== 'undefined') ? LAST_READ : null;
+  const mtpMode = !!(read && read.mode === 'mtp');
+  const na = mtpMode ? 'مش متاح' : '—';
 
   const set = (id, text, ltr) => {
     const el = $(id); if (!el) return;
     el.textContent = text || '—';
     if (ltr) el.setAttribute('dir', 'ltr');
   };
-  set('dev-model', connected ? (model || ('جهاز ADB — ' + (serial || ''))) : 'مفيش جهاز متصل');
+  set('dev-model', connected ? (model || ('جهاز ADB — ' + (serial || '')))
+    : (mtpMode ? (model || 'جهاز على MTP') : 'مفيش جهاز متصل'));
   set('dev-sub', connected
     ? (info && info.version ? info.version : 'ADB شغال') + (info && info.port ? ' · بورت ' + info.port : '')
-    : 'وصّل الكابل وفعّل تصحيح USB، وبعدها دوس «اقرا الجهاز».');
+    : (mtpMode ? 'قراءة سطحية عبر MTP — الحسابات وحالة FRP مش متاحة في الوضع ده.'
+               : 'وصّل الكابل وفعّل تصحيح USB، وبعدها دوس «اقرا الجهاز».'));
   set('dev-serial', serial, true);
-  set('dev-port', connected ? ((info.port || '') + ' · ' + (info.state || '')) : (state || '—'), true);
-  set('dev-batt', batt ? (batt + (battState ? ' · ' + battState : '')) : '—');
-  set('dev-storage', storage || '—');
-  set('dev-net', net || '—');
+  const portBits = connected ? [info && info.port, info && info.state] : (mtpMode ? ['MTP'] : [state]);
+  set('dev-port', portBits.filter(Boolean).join(' · ') || na, true);
+  set('dev-batt', batt ? (batt + (battState ? ' · ' + battState : '')) : na);
+  const battHealth = findRow(['صحة البطارية']);
+  const cycles = findRow(['عدد الدورات']);
+  set('dev-batt-health', (battHealth || cycles)
+    ? [battHealth, cycles].filter(Boolean).join(' · ')
+    : na);
+  set('dev-knox', findRow(['Warranty Void']) || na);
+  set('dev-boot', findRow(['البوت لودر']) || na);
+  set('dev-storage', storage || na);
+  set('dev-net', net || na);
   set('dev-last', LAST_READ_AT ? fmtClock(new Date(LAST_READ_AT).toISOString()) : '—');
 
   const stChip = $('dev-state');
   if (stChip){
     if (connected) { stChip.className = 'st st-ok'; stChip.textContent = 'الحالة: متصل'; }
+    else if (mtpMode) { stChip.className = 'st st-warn'; stChip.textContent = 'الحالة: MTP (مش ADB)'; }
     else if (state === 'unauthorized') { stChip.className = 'st st-warn'; stChip.textContent = 'الحالة: متصل بس مش مسموح'; }
     else if (state) { stChip.className = 'st st-warn'; stChip.textContent = 'الحالة: ' + state; }
     else { stChip.className = 'st st-bad'; stChip.textContent = 'الحالة: مفيش اتصال'; }
   }
   const modeChip = $('dev-mode');
-  if (modeChip){
+  if (modeChip && mtpMode){
+    modeChip.className = 'st st-warn';
+    modeChip.textContent = 'الوضع: MTP — قراءة سطحية';
+  } else if (modeChip){
     const modeAr = {device:'ADB', recovery:'ريكفري', sideload:'سايدلود', unauthorized:'مش مسموح', offline:'أوفلاين'}[state] || state;
     modeChip.className = 'st ' + (connected ? 'st-read' : 'st-idle');
     modeChip.textContent = 'الوضع: ' + (modeAr || '—');
   }
   const top = $('top-dev');
   if (top){
-    top.className = 'topdev ' + (connected ? 'ok' : (state === 'unauthorized' ? 'warn' : 'bad'));
+    top.className = 'topdev ' + (connected ? 'ok' : (mtpMode ? 'warn' : (state === 'unauthorized' ? 'warn' : 'bad')));
     top.innerHTML = '<span class="dot"></span> ' +
-      esc(connected ? ('ADB متصل — ' + (model || serial)) : (state === 'unauthorized' ? 'مستني موافقة Allow USB debugging' : 'مفيش جهاز متصل'));
+      esc(connected ? ('ADB متصل — ' + (model || serial))
+        : (mtpMode ? ('MTP — ' + (model || serial))
+                   : (state === 'unauthorized' ? 'مستني موافقة Allow USB debugging' : 'مفيش جهاز متصل')));
   }
   const foot = $('foot-dev');
-  if (foot) foot.textContent = connected ? ('الجهاز: ' + (model || serial)) : 'مفيش جهاز';
+  if (foot) foot.textContent = connected ? ('الجهاز: ' + (model || serial))
+    : (mtpMode ? ('الجهاز على MTP: ' + (model || serial)) : 'مفيش جهاز');
 }
 
 function connectDevice(){

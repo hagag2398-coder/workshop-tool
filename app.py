@@ -47,12 +47,13 @@ import samloader_tool
 import spd_tool
 import local_apps
 import usb_scan
+import mtp_read
 from modules_data import MODULES
 from templates_data import FAULT_TEMPLATES
 
 BASE = Path(__file__).resolve().parent
 LOG_FILE = Path(os.environ.get("WORKSHOP_LOG_FILE") or (BASE / "logs" / "evidence-log.jsonl"))
-VERSION = "0.36.1"
+VERSION = "0.37.0"
 TYPED_CONFIRMATION = "أؤكد"
 # قد إيه بنستنى بعد أمر إعادة التشغيل قبل ما نقرا الحالة تاني
 MODE_WAIT_SECONDS = 1.5
@@ -1086,6 +1087,19 @@ def read_device() -> dict:
                                              if isinstance(v, str))[:6000])
             result["warnings"].append(
                 "الآيفون متوصل بس مفيش قراءة: افتح شاشته واضغط «ثق» على الكمبيوتر ثم اقرا تاني.")
+
+    # ADB مش متاح أو التصحيح مقفول: ننزل تلقائيًا على MTP
+    mtp = mtp_read.read()
+    if mtp.get("devices"):
+        result["warnings"].append(mtp_read.NOTICE)
+        cards = device_info.mtp_cards(mtp)
+        brand = (mtp["devices"][0].get("vendor") or "")
+        return finish(ok=True, mode="mtp", brand=brand, section="", cards=cards,
+                      raw=(mtp.get("raw") or "")[:6000])
+    if mtp.get("note"):
+        result["warnings"].append(mtp["note"])
+    elif mtp.get("error"):
+        result["warnings"].append(mtp["error"])
 
     # مفيش adb ولا fastboot: نقرا اللي ويندوز شايفه
     usb = usb_scan.read_windows_usb()

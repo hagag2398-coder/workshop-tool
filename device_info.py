@@ -1,6 +1,6 @@
 """قراءة واحدة لكل بيانات الجهاز + تجهيز كروت الواجهة.
 
-الفكرة: دوسة واحدة تطلع كل حاجة. هنا بنفك مخرجات سكريبت القراءة الواحد
+الفكرة: الفني عايز دوسة واحدة تطلع كل حاجة. هنا بنفك مخرجات سكريبت القراءة الواحد
 (reader_core.INFO_SCRIPT) ونحوّلها كروت جاهزة للعرض بالعربي.
 
 قراءة بس: كل الأوامر من القائمة البيضاء، مفيش أي أمر بيكتب على الجهاز.
@@ -11,7 +11,7 @@ import re
 
 from reader_core import parse_fastboot, redact
 
-SECTION_MARKERS = ("###PROPS", "###BATTERY", "###DF", "###MEM", "###AID")
+SECTION_MARKERS = ("###PROPS", "###BATTERY", "###DF", "###MEM", "###AID", "###SYS")
 
 BRAND_SECTIONS = {
     "samsung": "sec-samsung",
@@ -124,7 +124,106 @@ def parse_info(text: str) -> dict:
         "df": parse_df(parts.get("DF", "")),
         "mem": parse_mem(parts.get("MEM", "")),
         "android_id": (parts.get("AID", "").strip().splitlines() or [""])[0].strip(),
+        "sysbatt": parse_sysbatt(parts.get("SYS", "")),
     }
+
+
+def parse_sysbatt(text: str) -> dict:
+    """قسم SYS: أسطر `key=value` من /sys/class/power_supply/battery.
+
+    ملف مش موجود = قيمة فاضية (مش صفر) — عشان نفرّق بين «مش متاح» و«صفر».
+    """
+    out = {}
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if key:
+            out[key] = value
+    return out
+
+
+def _num(value):
+    try:
+        text = str(value or "").strip()
+        if not text:
+            return None
+        return int(float(text))
+    except (TypeError, ValueError):
+        return None
+
+
+def battery_health_detail(info: dict) -> dict:
+    """صحة البطارية: عدد الدورات والسعة الحقيقية مقابل المصممة.
+
+    المصادر بالترتيب: /sys (الأدق) ← حقول سامسونج في dumpsys battery.
+    اللي مش متاح بيرجع None مع سبب عربي — مفيش صفر مزيف.
+    """
+    sysb = info.get("sysbatt") or {}
+    bat = info.get("battery") or {}
+    cycles = _num(sysb.get("cycle_count"))
+    design_ua = _num(sysb.get("charge_full_design"))
+    full_ua = _num(sysb.get("charge_full"))
+    source = "sysfs" if cycles is not None else ""
+    note = ""
+
+    # سامسونج: dumpsys battery فيه mSavedBatteryUsage (١٠٠ لكل دورة) و mSavedBatteryAsoc
+    usage = _num(bat.get("mSavedBatteryUsage"))
+    asoc = _num(bat.get("mSavedBatteryAsoc"))
+    if cycles is None and usage:
+        cycles = round(usage / 100)
+        source = "samsung"
+        note = "عدد الدورات تقريبي — سامسونج بيعدّ ١٠٠ لكل دورة كاملة."
+    design_mah = round(design_ua / 1000) if design_ua else None
+    full_mah = round(full_ua / 1000) if full_ua else None
+    health_pct = None
+    if design_mah and full_mah:
+        health_pct = round(full_mah * 100 / design_mah)
+    elif asoc:
+        health_pct = asoc
+        note = note or "النسبة من حقل سامسونج (mSavedBatteryAsoc)."
+    missing = []
+    if cycles is None:
+        missing.append("عدد الدورات")
+    if not design_mah or not full_mah:
+        missing.append("السعة الحقيقية/المصممة")
+    return {"cycles": cycles, "design_mah": design_mah, "full_mah": full_mah,
+            "health_pct": health_pct, "source": source, "note": note,
+            "missing": missing}
+
+
+def knox_state(props: dict) -> dict:
+    """Knox: Warranty Void 0x0/0x1 + هل Knox اتفتح."""
+    props = props or {}
+    raw = (props.get("ro.boot.warranty_bit") or props.get("ro.warranty_bit") or "").strip()
+    if raw in ("0", "1"):
+        return {"known": True, "raw": raw, "void": "0x" + raw,
+                "tripped": raw == "1",
+                "text": "متفكّ · 0x1" if raw == "1" else "سليم · 0x0"}
+    return {"known": False, "raw": raw, "void": "", "tripped": None,
+            "text": "مش معلن على الجهاز"}
+
+
+def bootloader_state(props: dict) -> dict:
+    """حالة البوت لودر من خصائص الجهاز."""
+    props = props or {}
+    locked = (props.get("ro.boot.flash.locked") or "").strip()
+    verified = (props.get("ro.boot.verifiedbootstate") or "").strip().lower()
+    if locked == "1":
+        return {"locked": True, "verified": verified, "text": "مقفول"}
+    if locked == "0":
+        return {"locked": False, "verified": verified, "text": "مفتوح"}
+    if verified == "green":
+        return {"locked": True, "verified": verified, "text": "مقفول (verified boot: green)"}
+    if verified in ("orange", "yellow"):
+        return {"locked": False, "verified": verified,
+                "text": "مفتوح (verified boot: " + verified + ")"}
+    if verified == "red":
+        return {"locked": False, "verified": verified, "text": "مفتوح/معدّل (verified boot: red)"}
+    return {"locked": None, "verified": verified, "text": "مش معلن على الجهاز ده"}
 
 
 MTK_KEYS = ("ro.hardware", "ro.board.platform", "ro.product.board")
@@ -234,20 +333,30 @@ def cards_from_info(info: dict) -> list[dict]:
         row("اللغة", p.get("persist.sys.locale", "") or p.get("ro.product.locale", ""), ltr=True),
     ]
     verified = p.get("ro.boot.verifiedbootstate", "")
-    locked = p.get("ro.boot.flash.locked", "")
-    knox = p.get("ro.boot.warranty_bit", "") or p.get("ro.warranty_bit", "")
+    boot = bootloader_state(p)
+    knox = knox_state(p)
     security = [
-        row("البوتلودر", {"green": "مقفول (green)", "orange": "مفتوح (orange)",
-                          "yellow": "مفتوح بمفتاح مخصص (yellow)"}.get(verified, verified or "")),
-        row("flash.locked", {"1": "مقفول", "0": "مفتوح"}.get(locked, locked or ""), ltr=True),
-        row("Knox (warranty bit)", {"0": "سليم", "1": "متفعّل"}.get(knox, knox or "")),
+        row("البوت لودر", boot["text"]),
+        row("verified boot", {"green": "green — أصلي", "orange": "orange — معدّل",
+                              "yellow": "yellow — مفتاح مخصص", "red": "red — معدّل"}.get(
+                                  verified.lower(), verified or "")),
+        row("Warranty Void (Knox)", knox["text"]),
+        row("حالة Knox", ("متفعّل — الجهاز اتفك قبل كده" if knox["tripped"]
+                          else ("سليم — ما اتفكش" if knox["tripped"] is False else ""))),
         row("الروت", root_hint(p)),
         row("ARB", "مش متاح من adb — بيظهر في وضع Download"),
     ]
+    health = battery_health_detail(info)
     battery = [
         row("النسبة", f"{bat.get('level', '')}%" if bat.get("level") else ""),
         row("الحالة", battery_status(bat.get("status", ""))),
         row("الصحة", battery_health(bat.get("health", ""))),
+        row("عدد الدورات", (str(health["cycles"]) + " دورة") if health["cycles"] is not None
+            else "مش متاح من الجهاز ده (مفيش cycle_count)"),
+        row("السعة الحقيقية", (f"{health['full_mah']} mAh") if health["full_mah"] else ""),
+        row("السعة المصممة", (f"{health['design_mah']} mAh") if health["design_mah"] else ""),
+        row("صحة البطارية", (f"{health['health_pct']}%") if health["health_pct"] else ""),
+        row("ملاحظة الصحة", health.get("note", "")),
         row("الحرارة", battery_temp(bat.get("temperature", ""))),
         row("الجهد", f"{int(bat['voltage']) / 1000:.2f}V" if str(bat.get("voltage", "")).isdigit() else ""),
         row("التقنية", bat.get("technology", "")),
@@ -275,6 +384,60 @@ def cards_from_info(info: dict) -> list[dict]:
     for card in cards:
         card["rows"] = [r for r in card["rows"] if (r.get("v") or "").strip()]
     return [c for c in cards if c["rows"]]
+
+
+def mtp_cards(mtp: dict) -> list[dict]:
+    """كروت الوضع السطحي (MTP): اللي بينفع + اللي مش متاح بالاسم.
+
+    ممنوع نسيب حقول فاضية من غير تفسير: كل حاجة مش متاحة بتتكتب «مش متاح في الوضع ده».
+    """
+    device = (mtp.get("devices") or [{}])[0] if isinstance(mtp, dict) else {}
+    capacity = device.get("capacity", "")
+    free = device.get("free", "")
+    identity = [
+        row("الموديل", device.get("model", ""), ltr=True),
+        row("الشركة", device.get("vendor", "")),
+        row("الاسم عند ويندوز", device.get("name", "")),
+        row("السيريال", device.get("serial", ""), ltr=True),
+        row("الوضع", "MTP — نقل الملفات"),
+        row("مصدر القراءة", "MTP (قراءة سطحية — مش ADB)"),
+    ]
+    storage = [
+        row("المساحة", mtp_read_human(capacity)),
+        row("الفاضي", mtp_read_human(free)),
+    ]
+    limits = [
+        row("مش متاح في الوضع ده", MTP_MISSING),
+        row("عشان تقراها", "فعّل «تصحيح USB» من خيارات المطوّر ووافق على Allow USB debugging، وبعدها اقرا تاني."),
+    ]
+    cards = [
+        {"key": "identity", "title": "الهوية (MTP)", "rows": identity},
+        {"key": "storage", "title": "التخزين (MTP)", "rows": storage},
+        {"key": "limits", "title": "حدود القراءة السطحية", "rows": limits},
+    ]
+    for card in cards:
+        card["rows"] = [r for r in card["rows"] if (r.get("v") or "").strip()]
+    return [c for c in cards if c["rows"]]
+
+
+def mtp_read_human(value) -> str:
+    """حجم مقروء — من غير استيراد دورة (mtp_read بيستوردنا)."""
+    try:
+        number = float(str(value).strip())
+    except (TypeError, ValueError):
+        return ""
+    if number <= 0:
+        return ""
+    units = ("بايت", "كيلو", "ميجا", "جيجا", "تيرا")
+    index = 0
+    while number >= 1024 and index < len(units) - 1:
+        number /= 1024
+        index += 1
+    return ("%.1f" % number).rstrip("0").rstrip(".") + " " + units[index]
+
+
+MTP_MISSING = ("إصدار أندرويد والبناء، البطارية وصحتها، نوكس والبوت لودر، "
+               "الحسابات وحالة FRP، وقايمة التطبيقات")
 
 
 def cards_from_fastboot(text: str) -> list[dict]:

@@ -18,7 +18,10 @@ INFO_SCRIPT = (
     "echo '###BATTERY'; dumpsys battery; "
     "echo '###DF'; df /data; "
     "echo '###MEM'; cat /proc/meminfo; "
-    "echo '###AID'; settings get secure android_id"
+    "echo '###AID'; settings get secure android_id; "
+    "echo '###SYS'; "
+    "for f in cycle_count charge_full_design charge_full charge_counter; do "
+    "echo \"$f=$(cat /sys/class/power_supply/battery/$f 2>/dev/null)\"; done"
 )
 
 ALLOWED_COMMANDS: dict[str, tuple[str, ...]] = {
