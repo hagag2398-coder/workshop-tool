@@ -58,7 +58,7 @@ class StatusTests(unittest.TestCase):
             info = mtk.status()
         self.assertTrue(info["ready"])
         self.assertTrue(info["entry"].endswith("mtk.py"))
-        self.assertEqual(info["allowed"], ["printgpt", "rl"])
+        self.assertEqual(info["allowed"], ["printgpt", "rl", "r"])
 
 
 class CommandGuardTests(unittest.TestCase):
@@ -82,7 +82,8 @@ class CommandGuardTests(unittest.TestCase):
         self.assertEqual(mtk._guard(("printgpt",)), ("printgpt",))
 
     def test_allowed_list_is_short(self):
-        self.assertEqual(mtk.ALLOWED_READ, ("printgpt", "rl"))
+        # v0.36.1: اتضاف `r <partition> <outfile>` — قراءة بس برضه
+        self.assertEqual(mtk.ALLOWED_READ, ("printgpt", "rl", "r"))
 
 
 class DumpDirTests(unittest.TestCase):
