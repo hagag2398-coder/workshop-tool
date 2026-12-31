@@ -52,7 +52,7 @@ from templates_data import FAULT_TEMPLATES
 
 BASE = Path(__file__).resolve().parent
 LOG_FILE = Path(os.environ.get("WORKSHOP_LOG_FILE") or (BASE / "logs" / "evidence-log.jsonl"))
-VERSION = "0.36.0"
+VERSION = "0.36.1"
 TYPED_CONFIRMATION = "أؤكد"
 # قد إيه بنستنى بعد أمر إعادة التشغيل قبل ما نقرا الحالة تاني
 MODE_WAIT_SECONDS = 1.5
@@ -700,6 +700,56 @@ def mtk_progress(job_id: str) -> dict:
     return mtkclient_tool.job_state(job_id)
 
 
+def _current_serial() -> str:
+    """سيريال آخر جهاز متسجل — للاسم وللملفات."""
+    try:
+        devices = store.load_devices()
+        if devices:
+            return str(devices[-1].get("serial_partial", "") or "")
+    except Exception:
+        pass
+    return ""
+
+
+def mtk_partitions() -> dict:
+    """جدول البارتيشنات اللي اتقرا آخر مرة (للعرض والحجم قبل القراءة)."""
+    rows = mtkclient_tool.known_partitions()
+    for row in rows:
+        row["size_human"] = mtkclient_tool.human_size(row.get("size_bytes") or 0)
+    return {"ok": True, "partitions": rows, "count": len(rows),
+            "parts_dir": str(mtkclient_tool.part_out_path("x", "").parent),
+            "large_bytes": mtkclient_tool.LARGE_BYTES}
+
+
+def mtk_partition_plan(payload: dict) -> dict:
+    """خطة قراءة قسم: المكان والحجم وهل محتاج تحذير قبل البدء."""
+    plan = mtkclient_tool.plan_partition(str(payload.get("partition", "")),
+                                        serial=_current_serial())
+    if not plan.get("ok"):
+        return plan
+    plan["warn"] = plan.get("warn") or (
+        f"هيتحفظ في: {plan['out_path']}" + (f" — الحجم {plan['size_human']}" if plan.get("size_human") else ""))
+    return plan
+
+
+def mtk_read_partition(payload: dict) -> dict:
+    """قراءة قسم واحد `r <partition> <outfile>` — قراءة بس وبعد تحذير الحجم."""
+    partition = str(payload.get("partition", "")).strip()
+    plan = mtkclient_tool.plan_partition(partition, serial=_current_serial())
+    if not plan.get("ok"):
+        return plan
+    if plan.get("needs_confirm") and not payload.get("confirm_large"):
+        return {**plan, "needs_confirm": True, "started": False}
+    try:
+        job_id = mtkclient_tool.start("r", serial=_current_serial(),
+                                      partition=partition, out_file=plan["out_path"])
+    except ValueError as exc:
+        return {"ok": False, "partition": partition, "error": str(exc)}
+    log_event("mtk-part", {"partition": partition, "out_path": plan["out_path"],
+                           "size_bytes": plan.get("size_bytes"), "job": job_id})
+    return {**plan, "ok": True, "started": True, "job_id": job_id}
+
+
 def mtk_run(command: str) -> dict:
     """تشغيل MTKClient (أداة خارجية) — قراءة بس في v0.31، وكل خطوة بتتسجل."""
     serial = ""
@@ -1340,6 +1390,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(edl_tool.status())
         if path == "/api/mtk/status":
             return self._json(mtkclient_tool.status())
+        if path == "/api/mtk/partitions":
+            return self._json(mtk_partitions())
         if path == "/api/status":
             modules = module_status()
             return self._json({"version": VERSION, "tools": tool_status(),
@@ -1449,6 +1501,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(mtkclient_tool.status())
         if path == "/api/mtk/run":
             return self._json(mtk_start(payload))
+        if path == "/api/mtk/partition":
+            return self._json(mtk_partition_plan(payload))
+        if path == "/api/mtk/read-partition":
+            return self._json(mtk_read_partition(payload))
         if path == "/api/tools/open":
             return self._json(open_tools_folder(str(payload.get("target", "tools"))))
         if path == "/api/ios/state":

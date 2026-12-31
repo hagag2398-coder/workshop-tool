@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أداة الورشة الموحدة v0.36</title>
+<title>أداة الورشة الموحدة v0.36.1</title>
 <style>
 
 
@@ -385,7 +385,7 @@ table.tbl .res{max-width:260px; overflow:hidden; text-overflow:ellipsis; white-s
 <header class="top">
   <div class="brand2">
     <span class="logo">9</span>
-    <div><b>أداة الورشة</b> <span class="badge">v0.36</span><div class="tiny">بدون إنترنت · قراءة فقط</div></div>
+    <div><b>أداة الورشة</b> <span class="badge">v0.36.1</span><div class="tiny">بدون إنترنت · قراءة فقط</div></div>
   </div>
   <div class="caps" id="caps">
     <button class="cap" onclick="gotoSection('sec-ops')"><span>أدوات مكتشفة</span><b id="cap-tools">—</b></button>
@@ -932,7 +932,9 @@ table.tbl .res{max-width:260px; overflow:hidden; text-overflow:ellipsis; white-s
           <div class="row between">
             <b id="parts-count">مفيش جدول مقروء لسه</b>
             <input type="text" id="parts-search" placeholder="ابحث باسم البارتيشن" oninput="renderParts()">
+            <button class="btn small" onclick="loadPartitions()">حدّث الجدول</button>
           </div>
+          <p class="note small" id="parts-dir">كل قراءة بتتحفظ في مجلد dumps — المسار بيظهر هنا بعد أول قراءة جدول.</p>
           <div id="parts-table" class="tblwrap"></div>
           <pre id="parts-raw" class="muted small" dir="ltr" hidden></pre>
         </div>
@@ -2888,6 +2890,47 @@ function setParts(text, source){
   renderParts();
 }
 
+function humanBytes(n){
+  let v = Number(n || 0);
+  if (!v) return '';
+  const units = ['بايت', 'كيلو', 'ميجا', 'جيجا', 'تيرا'];
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i += 1; }
+  return (Math.round(v * 10) / 10) + ' ' + units[i];
+}
+
+async function loadPartitions(){
+  let r = null;
+  try { r = await j('/api/mtk/partitions'); } catch (e) { r = null; }
+  if (r && r.partitions && r.partitions.length) PARTS = r.partitions;
+  const dir = $('parts-dir');
+  if (dir){
+    dir.innerHTML = r && r.parts_dir
+      ? 'كل قراءة بتتحفظ في: <span dir="ltr">' + esc(r.parts_dir) + '</span> — والحجم والمكان بيظهروا قبل ما القراءة تبدأ، والقسم ٢ جيجا وأكتر بيطلب تأكيد.'
+      : 'كل قراءة بتتحفظ في مجلد dumps — المسار بيظهر هنا بعد أول قراءة جدول.';
+  }
+  renderParts();
+}
+
+function partActionCell(name){
+  return 'part-act-' + name;
+}
+
+function setPartMsg(name, kind, text, retry){
+  const cell = $('part-msg-' + name);
+  if (!cell) return;
+  const cls = kind === 'ok' ? 'st-ok' : (kind === 'bad' ? 'st-bad' : 'st-run');
+  const word = kind === 'ok' ? 'تم' : (kind === 'bad' ? 'فشل' : 'بيشتغل');
+  cell.innerHTML = '<span class="st ' + cls + '">' + word + '</span> ' +
+    '<span class="small ' + (kind === 'bad' ? 'warn' : 'muted') + '" dir="auto">' + esc(text || '') + '</span>' +
+    (retry ? ' <button class="btn small" onclick="readPartition(\'' + name + '\')">أعد</button>' : '');
+}
+
+function clearPart(name){
+  const cell = $('part-msg-' + name);
+  if (cell) cell.innerHTML = '';
+}
+
 function renderParts(){
   const host = $('parts-table');
   if (!host) return;
@@ -2898,23 +2941,76 @@ function renderParts(){
     ? ('البارتيشنات: ' + PARTS.length + (q ? ' — ظاهر ' + rows.length : ''))
     : 'مفيش جدول مقروء لسه';
   const src = $('parts-src');
-  if (src) src.textContent = PARTS_SRC ? ('المصدر: ' + PARTS_SRC) : 'لسه ما قريتش جدول';
+  if (src) src.textContent = PARTS.length ? 'المصدر: MTKClient — جدول الجهاز' : 'لسه ما قريتش جدول';
   const nav = $('nav-parts-count');
   if (nav) nav.textContent = PARTS.length ? String(PARTS.length) : '—';
   if (!PARTS.length){
-    host.innerHTML = '<p class="muted small">اقرا القائمة من الأزرار فوق — الجدول بيظهر هنا من مخرجات الأداة نفسها. ' +
-      'لو الأداة رجّعت شكل مش مفهوم، المخرجات الخام بتظهر تحت.</p>';
+    host.innerHTML = '<p class="muted small">اقرا القائمة من الأزرار فوق — الجدول بيظهر هنا من مخرجات الأداة نفسها، ' +
+      'وبعدها كل قسم ليه زر «اقرا» بيحفظه في مجلد dumps.</p>';
     return;
   }
   host.innerHTML = '<table class="tbl"><thead><tr>' +
-    '<th>#</th><th>البارتيشن</th><th>الحجم</th><th>البداية</th><th>الحالة</th>' +
+    '<th>#</th><th>البارتيشن</th><th>الحجم</th><th>البداية</th><th>النوع</th><th>قراءة</th>' +
     '</tr></thead><tbody>' + rows.map((p, i) =>
       '<tr><td class="num">' + (i + 1) + '</td>' +
       '<td class="mono">' + esc(p.name) + '</td>' +
-      '<td>' + esc(sizeHuman(p.size)) + '</td>' +
+      '<td>' + esc(p.size_human || sizeHuman(p.size)) + '</td>' +
       '<td class="mono">' + esc(p.start || '—') + '</td>' +
-      '<td><span class="st st-read">متاح — قراءة</span></td></tr>').join('') +
+      '<td class="narrow"><span class="st st-read">قراءة فقط</span></td>' +
+      '<td class="narrow"><button class="btn small" onclick="readPartition(\'' + esc(p.name) + '\')">اقرا</button></td>' +
+      '</tr><tr><td></td><td colspan="5" id="part-msg-' + esc(p.name) + '"></td></tr>').join('') +
     '</tbody></table>';
+}
+
+async function readPartition(name){
+  clearPart(name);
+  setPartMsg(name, 'run', 'بجهّز القراءة…');
+  let plan = null;
+  try { plan = await post('/api/mtk/partition', {partition: name}); }
+  catch (e) { plan = {ok: false, error: 'الطلب اتقطع — جرّب تاني.'}; }
+  if (!plan || plan.ok === false){
+    setPartMsg(name, 'bad', (plan && plan.error) || 'مقدرتش أجهّز القراءة', true);
+    return;
+  }
+  if (plan.needs_confirm){
+    const cell = $('part-msg-' + name);
+    if (!cell) return;
+    cell.innerHTML = '<div class="warn small" dir="auto">' + esc(plan.warn || '') + '</div>' +
+      '<div class="row"><button class="btn small primary" onclick="runPart(\'' + name + '\')">ابدأ القراءة</button>' +
+      '<button class="btn small ghost" onclick="clearPart(\'' + name + '\')">إلغاء</button></div>';
+    return;
+  }
+  runPart(name);
+}
+
+async function runPart(name){
+  setPartMsg(name, 'run', 'بيقرا… (ممكن ياخد وقت — سيب الجهاز متوصل)');
+  let start = null;
+  try { start = await post('/api/mtk/read-partition', {partition: name, confirm_large: true}); }
+  catch (e) { start = {ok: false, error: 'الطلب اتقطع — جرّب تاني.'}; }
+  if (!start || start.ok === false){
+    setPartMsg(name, 'bad', (start && start.error) || 'مقدرتش أبدأ القراءة', true);
+    return;
+  }
+  const id = start.job_id;
+  const tick = async function(){
+    let job = null;
+    try { job = await j('/api/mtk/progress?id=' + encodeURIComponent(id)); } catch (e) { job = null; }
+    if (!job || !job.status) { setTimeout(tick, 2500); return; }
+    if (job.status === 'running'){
+      setPartMsg(name, 'run', 'بيقرا… محاولة ' + (job.attempt || 1) + ' من ' + (job.attempts || 1));
+      setTimeout(tick, 2000);
+      return;
+    }
+    if (job.ok){
+      const size = humanBytes(job.saved_bytes);
+      setPartMsg(name, 'ok', 'اتحفظ: ' + (job.out_path || '') + (size ? ' — ' + size : ''));
+    } else {
+      setPartMsg(name, 'bad', (job.error || 'القراءة فشلت — جرّب تاني.'), true);
+    }
+    loadPartitions();
+  };
+  setTimeout(tick, 1500);
 }
 
 function scanTools(){
@@ -2931,7 +3027,7 @@ document.querySelectorAll('.nav a[data-sec]').forEach(a => {
   a.addEventListener('click', () => {
     const sec = a.dataset.sec;
     if (sec === 'sec-ops') safeCall('جدول الأدوات', renderOps);
-    if (sec === 'sec-parts') safeCall('البارتيشنات', renderParts);
+    if (sec === 'sec-parts') safeCall('البارتيشنات', loadPartitions);
     if (sec === 'sec-mtk') safeCall('أدوات MTK', mtkStatus);
     if (sec === 'sec-edl') safeCall('أدوات edl', edlStatus);
     if (sec === 'sec-spd') safeCall('أدوات SPD', spdStatus);
@@ -2963,6 +3059,7 @@ document.querySelectorAll('.nav a[data-sec]').forEach(a => {
         if (job && job.status && job.status !== 'running'){
           const el = $('mtk-out');
           if (el && el.textContent && el.textContent.length > 20) setParts(el.textContent, 'MTKClient');
+          safeCall('جدول البارتيشنات', loadPartitions);
           safeCall('السجل', refreshLog);
         }
       } catch (e) {}
@@ -3090,7 +3187,7 @@ document.querySelectorAll('.nav a[data-sec]').forEach(a => {
   setTimeout(topOfScreens, 60);
   setTimeout(topOfScreens, 300);
   if (cur === 'sec-ops') safeCall('جدول الأدوات', renderOps);
-  if (cur === 'sec-parts') safeCall('البارتيشنات', renderParts);
+  if (cur === 'sec-parts') safeCall('البارتيشنات', loadPartitions);
   if (cur === 'sec-log') safeCall('السجل', loadLog);
 })();
 
