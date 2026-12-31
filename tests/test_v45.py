@@ -1,4 +1,4 @@
-"""اختبارات v0.38: مسار MTP + صحة البطارية والنوكس والبوت لودر.
+"""اختبارات v0.39: مسار MTP + صحة البطارية والنوكس والبوت لودر.
 
 اللي بيتحرس:
 1. قسم SYS في سكريبت القراءة بيتفك صح (cycle_count والسعات)، والملف المش موجود = None مش صفر.
@@ -232,7 +232,7 @@ class UiTests(unittest.TestCase):
 
 class VersionTests(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(app.VERSION, "0.38.0")
+        self.assertEqual(app.VERSION, "0.39.0")
 
 
 if __name__ == "__main__":

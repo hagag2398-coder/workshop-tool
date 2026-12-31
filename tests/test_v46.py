@@ -1,4 +1,4 @@
-"""اختبارات v0.38: استمارة استلام جهاز + شعار المحل + كاتب الـPDF العربي."""
+"""اختبارات v0.39: استمارة استلام جهاز + شعار المحل + كاتب الـPDF العربي."""
 import base64
 import io
 import os
@@ -153,7 +153,7 @@ class PdfTests(unittest.TestCase):
         if pdf_ar.find_font() is None:
             self.skipTest("مفيش خط عربي على الجهاز ده")
         record = intake.blank({"id": DEVICE_ID, "model": "SM-G991B"})
-        data = intake.pdf_bytes(record, {"name": "ورشة المحل", "phone": "01000000000"}, "0.38.0")
+        data = intake.pdf_bytes(record, {"name": "ورشة المحل", "phone": "01000000000"}, "0.39.0")
         self.assertTrue(data.startswith(b"%PDF-1.4"))
         self.assertIn(b"%%EOF", data[-40:])
         self.assertGreater(len(data), 20000)
@@ -162,7 +162,7 @@ class PdfTests(unittest.TestCase):
         if pdf_ar.find_font() is None:
             self.skipTest("مفيش خط عربي على الجهاز ده")
         record = intake.blank({"id": DEVICE_ID, "model": "SM-G991B"})
-        data = intake.pdf_bytes(record, {"name": "ورشة"}, "0.38.0")
+        data = intake.pdf_bytes(record, {"name": "ورشة"}, "0.39.0")
         self.assertEqual(data.count(b"/Type /Page "), 2)
 
     def test_pdf_embeds_logo(self):
@@ -174,7 +174,7 @@ class PdfTests(unittest.TestCase):
         intake.LOGO_FILE.write_bytes(PNG)
         try:
             record = intake.blank({"id": DEVICE_ID})
-            data = intake.pdf_bytes(record, {"name": "ورشة"}, "0.38.0")
+            data = intake.pdf_bytes(record, {"name": "ورشة"}, "0.39.0")
             self.assertIn(b"/Subtype /Image", data)
         finally:
             intake.LOGO_FILE = old
@@ -234,7 +234,7 @@ class UiTests(unittest.TestCase):
 
 class VersionTests(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(app.VERSION, "0.38.0")
+        self.assertEqual(app.VERSION, "0.39.0")
 
 
 if __name__ == "__main__":
