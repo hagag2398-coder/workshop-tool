@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أداة الورشة الموحدة v0.37</title>
+<title>أداة الورشة الموحدة v0.38</title>
 <style>
 
 
@@ -379,13 +379,27 @@ table.tbl td.mono.narrow{min-width:66px; width:66px; text-align:center}
 table.tbl .res{max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .row select{flex:0 1 auto; max-width:190px}
 .row input[type=text]{flex:1 1 220px; max-width:320px}
+
+.logohdr{display:flex;gap:16px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.logocol{display:flex;flex-direction:column;gap:6px}
+.hiddenfile{display:none}
+.logobox{width:180px;min-height:76px;border:1px dashed #4b5c76;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:8px;background:#0d182a;color:var(--muted);font-size:12px;text-align:center}
+.logobox img{max-height:60px;max-width:160px;object-fit:contain}
+.checkgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:6px 14px}
+.checkrow{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px dotted var(--line);padding:4px 0}
+.checkrow b{font-weight:600;font-size:13px}
+.checkrow label{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted);white-space:nowrap}
+.photogrid{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.photobox{display:flex;flex-direction:column;gap:4px;align-items:center}
+.photobox img{width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.decl{font-size:12.5px;line-height:1.9;padding-inline-start:18px}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="brand2">
     <span class="logo">9</span>
-    <div><b>أداة الورشة</b> <span class="badge">v0.37</span><div class="tiny">بدون إنترنت · قراءة فقط</div></div>
+    <div><b>أداة الورشة</b> <span class="badge">v0.38</span><div class="tiny">بدون إنترنت · قراءة فقط</div></div>
   </div>
   <div class="caps" id="caps">
     <button class="cap" onclick="gotoSection('sec-ops')"><span>أدوات مكتشفة</span><b id="cap-tools">—</b></button>
@@ -808,6 +822,19 @@ table.tbl .res{max-width:260px; overflow:hidden; text-overflow:ellipsis; white-s
             <label>تليفون الورشة <input type="tel" id="shop-phone"></label>
           </div>
           <button class="btn small" onclick="saveShop()">حفظ</button> <span id="shop-msg" class="ok"></span>
+          <div class="logohdr">
+            <div class="logobox"><img id="shop-logo-img" alt="شعار المحل" hidden><span id="shop-logo-none">مفيش شعار مرفوع</span></div>
+            <div class="logocol">
+              <div class="muted small">شعار المحل (PNG أو JPG) — بيظهر في الاستمارة والتقرير والإيصال</div>
+              <div class="row">
+                <button class="btn small" onclick="pickLogo()">اختر شعار</button>
+                <input type="file" id="shop-logo" class="hiddenfile" accept="image/png,image/jpeg" onchange="uploadLogo()">
+                <button class="btn small ghost" onclick="removeLogo()">امسح الشعار</button>
+              </div>
+              <div id="logo-filename" class="muted small"></div>
+              <span id="logo-msg" class="muted"></span>
+            </div>
+          </div>
         </details>
         <h3>جهاز جديد دخل الورشة</h3>
         <div class="grid2">
@@ -855,6 +882,40 @@ table.tbl .res{max-width:260px; overflow:hidden; text-overflow:ellipsis; white-s
         <label>استرجاع نسخة احتياطية (بيضيف الناقص بس) <input type="file" id="restoreFile" accept=".json" onchange="restoreBackup()"></label>
         <p id="restoreMsg" class="muted"></p>
         <div id="devices" class="muted">جارٍ التحميل…</div>
+      </div>
+    </section>
+
+    <section id="sec-intake" hidden>
+      <div class="topbar"><h1>استمارة استلام جهاز</h1><a class="back" onclick="gotoSection('sec-devices')">→ سجل الأجهزة</a></div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h3 id="intake-title">—</h3>
+          <span id="intake-msg" class="muted"></span>
+        </div>
+        <div class="grid2" id="intake-fields"></div>
+        <div class="grid2">
+          <label>العميل هو المالك؟
+            <select id="intake-owner" onchange="toggleRelation()"><option value="نعم">نعم</option><option value="لا">لا</option></select>
+          </label>
+          <label id="intake-relation-box">صفته لو مش المالك <input type="text" id="intake-relation" placeholder="مثال: أخوه / مندوب الشركة"></label>
+        </div>
+        <h3>حالة الجهاز عند الاستلام</h3>
+        <div id="intake-checklist" class="checkgrid"></div>
+        <h3>صور الجهاز</h3>
+        <div class="row">
+          <input type="file" id="intake-photo" accept="image/png,image/jpeg">
+          <button class="btn small" onclick="uploadIntakePhoto()">أضف صورة</button>
+          <span id="intake-photo-msg" class="muted"></span>
+        </div>
+        <div id="intake-photos" class="photogrid"></div>
+        <h3>الإقرارات (بتتطبع في الاستمارة)</h3>
+        <ol id="intake-decl" class="muted decl"></ol>
+        <div class="row">
+          <button class="btn primary" onclick="saveIntake()">حفظ الاستمارة</button>
+          <button class="btn" onclick="intakePdf()">تصدير PDF للطباعة</button>
+          <a class="btn ghost" id="intake-open" href="/api/intake/pdf" target="_blank" hidden>افتح الملف</a>
+        </div>
+        <p class="hint">الاستمارة بتتحفظ محليًا جوه مجلد البرنامج، والـPDF بيتولّد من غير إنترنت.</p>
       </div>
     </section>
 
@@ -1025,10 +1086,19 @@ function safeCall(name, fn){
 /* ------- الأقسام ------- */
 const SECTIONS = ['sec-home','sec-samsung','sec-xiaomi','sec-qualcomm','sec-mediatek','sec-iphone',
                   'sec-modes','sec-ads','sec-diagnose','sec-drivers','sec-devices','sec-log','sec-advanced',
-                  'sec-parts','sec-ops','sec-spd','sec-edl','sec-mtk','sec-ios'];
+                  'sec-parts','sec-ops','sec-spd','sec-edl','sec-mtk','sec-ios','sec-intake'];
 function gotoSection(id){
   const link = document.querySelector('.nav a[data-sec="' + id + '"]');
   if (link) link.click();
+}
+
+/* قسم من غير لينك في القائمة (زي استمارة الاستلام) */
+function showSection(id){
+  document.querySelectorAll('#screens section').forEach(el => { el.hidden = (el.id !== id); });
+  document.querySelectorAll('.nav a[data-sec]').forEach(a => a.classList.toggle('active', a.dataset.sec === id));
+  if (typeof syncDevCard === 'function') syncDevCard(id);
+  if (typeof topOfScreens === 'function') topOfScreens();
+  try { history.replaceState(null, '', '#' + id); } catch (e) {}
 }
 document.querySelectorAll('.nav a[data-sec]').forEach(a => a.onclick = (ev) => {
   ev.preventDefault();
@@ -1333,6 +1403,7 @@ function deviceCard(d){
       '<input type="text" id="result-' + d.id + '" placeholder="النتيجة النهائية" value="' + esc(d.result) + '">' +
       '<button class="ghost small" onclick="saveResult(\'' + d.id + '\')">حفظ</button>' +
       '<button class="ghost small" onclick="window.open(\'/report?id=' + encodeURIComponent(d.id) + '\', \'_blank\')">تقرير للعميل</button>' +
+      '<button class="ghost small" onclick="openIntake(\'' + d.id + '\')">استمارة الاستلام</button>' +
     '</div>' +
     actions(d) +
     '<details><summary>تعديل أو مسح</summary>' + edit +
@@ -1473,10 +1544,212 @@ async function loadShop(){
   const r = await j('/api/shop');
   $('shop-name').value = r.name || '';
   $('shop-phone').value = r.phone || '';
+  const img = $('shop-logo-img');
+  if (img){
+    if (r.has_logo){ img.src = '/api/shop/logo?t=' + Date.now(); img.hidden = false; $('shop-logo-none').hidden = true; }
+    else { img.hidden = true; $('shop-logo-none').hidden = false; }
+  }
 }
 async function saveShop(){
   const r = await post('/api/shop', {name: $('shop-name').value, phone: $('shop-phone').value});
   $('shop-msg').textContent = r.ok ? 'اتحفظ' : (r.error || 'حصل خطأ');
+}
+
+/* ------- استمارة استلام جهاز ------- */
+let INTAKE = null;
+const INTAKE_LONG = {fault: 1, notes: 1, accessories: 1};
+
+function toggleRelation(){
+  const owner = $('intake-owner').value === 'نعم';
+  const box = $('intake-relation-box');
+  const input = $('intake-relation');
+  input.disabled = owner;
+  if (box) box.style.opacity = owner ? '.55' : '1';
+  if (owner) input.value = '';
+}
+
+async function openIntake(id){
+  showSection('sec-intake');
+  INTAKE = null;
+  $('intake-title').textContent = 'بيحمل…';
+  $('intake-msg').textContent = '';
+  const r = await j('/api/intake?id=' + encodeURIComponent(id));
+  if (!r || !r.ok){
+    $('intake-title').textContent = 'مش لاقي الاستمارة';
+    $('intake-msg').textContent = (r && r.error) || '';
+    return;
+  }
+  INTAKE = r;
+  paintIntake(r);
+}
+
+function paintIntake(r){
+  const rec = r.record || {};
+  $('intake-title').textContent = 'استمارة ' + (rec.model || rec.device_id || '');
+  $('intake-msg').textContent = rec.saved_at
+    ? ('محفوظة ' + fmtClock(new Date(rec.saved_at).toISOString()))
+    : 'جديدة — لسه ما اتحفظتش';
+  const host = $('intake-fields');
+  host.innerHTML = '';
+  (r.fields || []).forEach(f => {
+    if (f.key === 'relation' || f.key === 'delivered_at') return;
+    const label = document.createElement('label');
+    label.textContent = f.label + ' ';
+    let input;
+    if (INTAKE_LONG[f.key]){ input = document.createElement('textarea'); input.rows = 2; }
+    else { input = document.createElement('input'); input.type = 'text'; }
+    input.id = 'in-' + f.key;
+    input.maxLength = f.limit || 200;
+    input.value = rec[f.key] || '';
+    label.appendChild(input);
+    host.appendChild(label);
+  });
+  $('intake-owner').value = rec.is_owner === 'لا' ? 'لا' : 'نعم';
+  $('intake-relation').value = rec.relation || '';
+  toggleRelation();
+  const cl = $('intake-checklist');
+  cl.innerHTML = '';
+  (r.checklist || []).forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'checkrow';
+    row.dataset.item = item;
+    const title = document.createElement('b');
+    title.textContent = item;
+    row.appendChild(title);
+    (r.states || []).forEach(state => {
+      const wrap = document.createElement('label');
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'cl-' + item;
+      radio.value = state;
+      radio.checked = ((rec.checklist || {})[item] || 'سليم') === state;
+      wrap.appendChild(radio);
+      wrap.appendChild(document.createTextNode(' ' + state));
+      row.appendChild(wrap);
+    });
+    cl.appendChild(row);
+  });
+  const decl = $('intake-decl');
+  decl.innerHTML = '';
+  (r.declarations || []).forEach(d => {
+    const li = document.createElement('li');
+    li.innerHTML = '<b>' + esc(d.title) + ':</b> ' + esc(d.text);
+    decl.appendChild(li);
+  });
+  paintIntakePhotos(rec);
+  $('intake-open').hidden = true;
+}
+
+function paintIntakePhotos(rec){
+  const host = $('intake-photos');
+  host.innerHTML = '';
+  const id = rec.device_id;
+  const names = rec.photos || [];
+  if (!names.length){
+    host.innerHTML = '<p class="muted">مفيش صور. تقدر تضيف لحد ٦ صور (PNG أو JPG).</p>';
+    return;
+  }
+  names.forEach(name => {
+    const box = document.createElement('div');
+    box.className = 'photobox';
+    const img = document.createElement('img');
+    img.src = '/api/intake/photo?id=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name);
+    img.alt = name;
+    const btn = document.createElement('button');
+    btn.className = 'ghost small bad';
+    btn.textContent = 'امسح';
+    btn.onclick = () => deleteIntakePhoto(name);
+    box.appendChild(img);
+    box.appendChild(btn);
+    host.appendChild(box);
+  });
+}
+
+function intakeValues(){
+  const rec = {device_id: INTAKE.record.device_id, received_at: INTAKE.record.received_at};
+  (INTAKE.fields || []).forEach(f => {
+    const el = $('in-' + f.key);
+    if (el) rec[f.key] = el.value;
+  });
+  rec.is_owner = $('intake-owner').value;
+  rec.relation = $('intake-relation').value;
+  rec.checklist = {};
+  document.querySelectorAll('#intake-checklist .checkrow').forEach(row => {
+    const chosen = row.querySelector('input[type=radio]:checked');
+    rec.checklist[row.dataset.item] = chosen ? chosen.value : 'سليم';
+  });
+  return rec;
+}
+
+async function saveIntake(){
+  if (!INTAKE) return;
+  const r = await post('/api/intake/save', intakeValues());
+  $('intake-msg').textContent = r.ok ? 'اتحفظت ✓' : (r.error || 'حصل خطأ');
+  if (r.ok){ INTAKE.record = r.record; paintIntakePhotos(r.record); }
+}
+
+function intakePdf(){
+  if (!INTAKE) return;
+  const url = '/api/intake/pdf?id=' + encodeURIComponent(INTAKE.record.device_id);
+  window.open(url, '_blank');
+  const link = $('intake-open');
+  link.href = url;
+  link.hidden = false;
+}
+
+function fileToBase64(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('مش قادر يقرا الملف'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadIntakePhoto(){
+  if (!INTAKE) return;
+  const input = $('intake-photo');
+  const file = input.files && input.files[0];
+  if (!file){ $('intake-photo-msg').textContent = 'اختار صورة الأول'; return; }
+  $('intake-photo-msg').textContent = 'بيرفع…';
+  try {
+    const r = await post('/api/intake/photo', {device_id: INTAKE.record.device_id, data: await fileToBase64(file)});
+    $('intake-photo-msg').textContent = r.ok ? 'اتضافت ✓' : (r.error || 'حصل خطأ');
+    if (r.ok){ input.value = ''; INTAKE.record.photos = r.photos; paintIntakePhotos(INTAKE.record); }
+  } catch (e) {
+    $('intake-photo-msg').textContent = 'مش قادر يقرا الملف';
+  }
+}
+
+async function deleteIntakePhoto(name){
+  const r = await post('/api/intake/photo/delete', {device_id: INTAKE.record.device_id, name: name});
+  if (r.ok){ INTAKE.record.photos = r.photos; paintIntakePhotos(INTAKE.record); }
+}
+
+function pickLogo(){
+  const input = $('shop-logo');
+  if (input){ input.value = ''; input.click(); }
+}
+
+async function uploadLogo(){
+  const input = $('shop-logo');
+  const file = input.files && input.files[0];
+  if (!file){ $('logo-msg').textContent = 'اختار صورة الشعار الأول'; return; }
+  $('logo-filename').textContent = 'الملف المختار: ' + file.name;
+  $('logo-msg').textContent = 'بيرفع…';
+  try {
+    const r = await post('/api/shop/logo', {data: await fileToBase64(file)});
+    $('logo-msg').textContent = r.ok ? 'الشعار اتحفظ ✓' : (r.error || 'حصل خطأ');
+    if (r.ok){ input.value = ''; $('logo-filename').textContent = ''; loadShop(); }
+  } catch (e) {
+    $('logo-msg').textContent = 'مش قادر يقرا الملف';
+  }
+}
+
+async function removeLogo(){
+  const r = await post('/api/shop/logo/delete', {});
+  $('logo-msg').textContent = r.ok ? 'الشعار اتمسح' : (r.error || 'حصل خطأ');
+  loadShop();
 }
 
 /* ------- المعاينة ------- */

@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import base64
 import csv
 import html
 import io
@@ -25,7 +26,7 @@ import webbrowser
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 import business
 import store
@@ -47,13 +48,14 @@ import samloader_tool
 import spd_tool
 import local_apps
 import usb_scan
+import intake
 import mtp_read
 from modules_data import MODULES
 from templates_data import FAULT_TEMPLATES
 
 BASE = Path(__file__).resolve().parent
 LOG_FILE = Path(os.environ.get("WORKSHOP_LOG_FILE") or (BASE / "logs" / "evidence-log.jsonl"))
-VERSION = "0.37.0"
+VERSION = "0.38.0"
 TYPED_CONFIRMATION = "أؤكد"
 # قد إيه بنستنى بعد أمر إعادة التشغيل قبل ما نقرا الحالة تاني
 MODE_WAIT_SECONDS = 1.5
@@ -93,6 +95,18 @@ MODULES_BY_ID = {m["id"]: m for m in MODULES}
 
 
 # ---------------------------------------------------------------- سجل الدليل
+
+def _b64_bytes(value) -> bytes:
+    """فك base64 جاي من الواجهة (حد أقصى ٥ ميجا). بيرجّع b'' لو مش صالح."""
+    if not isinstance(value, str) or not value:
+        return b""
+    text = value.split(",", 1)[1] if value.startswith("data:") and "," in value else value
+    try:
+        raw = base64.b64decode(text, validate=True)
+    except (ValueError, TypeError):
+        return b""
+    return raw if 0 < len(raw) <= 5_000_000 else b""
+
 
 def log_event(kind: str, detail: dict) -> dict:
     entry = {"time": datetime.now(timezone.utc).isoformat(), "kind": kind, **detail}
@@ -1134,6 +1148,11 @@ def _shop_name() -> str:
     return _esc(store.load_shop()["name"] or "ورشة صيانة المحمول")
 
 
+def _logo_html() -> str:
+    """شعار المحل في الترويسة، أو فاضي لو مفيش شعار مرفوع."""
+    return '<img class="shoplogo" src="/api/shop/logo" alt="شعار المحل">' if intake.logo_path() else ""
+
+
 def _shop_phone_html() -> str:
     """رقم تليفون الورشة كعنصر <bdi> (عشان الأرقام ما تتقلبش في RTL)، أو فاضي."""
     phone = store.load_shop()["phone"]
@@ -1165,6 +1184,7 @@ def report_html(device: dict) -> str:
   body{{margin:0;background:#f3f4f6;color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.8}}
   .sheet{{max-width:820px;margin:24px auto;background:#fff;padding:32px;border-radius:12px}}
   header{{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid var(--accent);padding-bottom:12px;margin-bottom:20px;gap:16px}}
+  .shoplogo{{max-height:54px;max-width:160px;object-fit:contain;margin-bottom:6px;display:block;margin-inline-start:auto}}
   h1{{margin:0;font-size:1.5rem}}
   .shop{{color:var(--muted);font-size:.95rem;text-align:left}}
   dl{{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;margin:0 0 18px}}
@@ -1196,7 +1216,7 @@ def report_html(device: dict) -> str:
       <h1>تقرير فحص جهاز</h1>
       <div class="muted">تاريخ التقرير: <span dir="ltr">{_esc(datetime.now().astimezone().strftime('%Y-%m-%d %H:%M'))}</span></div>
     </div>
-    <div class="shop">{_shop_name()}{"<br>" + _shop_phone_html() if _shop_phone_html() else ""}<br>رقم المتابعة: {_esc(device.get('id'))}</div>
+    <div class="shop">{_logo_html()}{_shop_name()}{"<br>" + _shop_phone_html() if _shop_phone_html() else ""}<br>رقم المتابعة: {_esc(device.get('id'))}</div>
   </header>
 
   <dl>
@@ -1257,11 +1277,13 @@ def receipt_html(device: dict) -> str:
 <title>إيصال استلام {_esc(device.get('id'))}</title>
 <style>
 body{{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;max-width:640px;margin:20px auto;padding:0 16px;color:#111}}
+.shoplogo{{max-height:52px;max-width:150px;object-fit:contain;display:block}}
 table{{width:100%;border-collapse:collapse}}th,td{{border:1px solid #bbb;padding:6px 10px;text-align:right;vertical-align:top}}
 th{{width:38%;background:#f3f4f6}}.sign{{display:flex;justify-content:space-between;margin-top:48px}}
 @media print{{button{{display:none}}}}
 </style></head><body>
 <button onclick="window.print()">طباعة</button>
+{_logo_html()}
 <h2>إيصال استلام جهاز — {_shop_name()}</h2>
 <p>{_shop_phone_html()}</p>
 <table>{rows}</table>
@@ -1340,6 +1362,21 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self._write_body(body)
+
+    def _download_bytes(self, body: bytes, content_type: str, filename: str, inline: bool = False):
+        # اسم الملف ممكن يكون عربي: الهيدر لازم يبقى ASCII، والاسم الحقيقي بيتحط في filename*
+        ascii_name = filename.encode("ascii", "ignore").decode().strip() or "file"
+        encoded = quote(filename, safe="")
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Disposition",
+                         ('inline; ' if inline else 'attachment; ')
+                         + f'filename="{ascii_name}"; filename*=UTF-8\'\'{encoded}')
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self._write_body(body)
 
@@ -1440,7 +1477,48 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/log":
             return self._json({"entries": read_log()})
         if path == "/api/shop":
-            return self._json(store.load_shop())
+            return self._json({**store.load_shop(), "has_logo": bool(intake.logo_path())})
+        if path == "/api/shop/logo":
+            logo = intake.logo_path()
+            if not logo:
+                return self._json({"error": "مفيش شعار مرفوع"}, 404)
+            kind = "image/png" if logo.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
+            return self._download_bytes(logo.read_bytes(), kind, "shop-logo", inline=True)
+        if path == "/api/intake":
+            device_id = (query.get("id") or [""])[0]
+            device = store.find_device(device_id) if device_id else None
+            if device_id and not device:
+                return self._json({"ok": False, "error": "الجهاز مش موجود في السجل"}, 404)
+            record = intake.load(device_id, device)
+            return self._json({
+                "ok": True,
+                "record": record,
+                "fields": [{"key": key, "label": label, "limit": limit}
+                           for key, (label, limit) in intake.FIELDS.items()],
+                "checklist": list(intake.CHECKLIST),
+                "states": list(intake.STATES),
+                "declarations": [{"title": title, "text": text} for title, text in intake.DECLARATIONS],
+                "has_logo": bool(intake.logo_path()),
+            })
+        if path == "/api/intake/photo":
+            device_id = (query.get("id") or [""])[0]
+            photo = intake.photo_path(device_id, (query.get("name") or [""])[0])
+            if not photo:
+                return self._json({"error": "الصورة مش موجودة"}, 404)
+            kind = "image/png" if photo.suffix == ".png" else "image/jpeg"
+            return self._download_bytes(photo.read_bytes(), kind, photo.name, inline=True)
+        if path == "/api/intake/pdf":
+            device_id = (query.get("id") or [""])[0]
+            device = store.find_device(device_id) if device_id else None
+            if not device:
+                return self._json({"error": "الجهاز مش موجود في السجل"}, 404)
+            record = intake.load(device_id, device)
+            try:
+                data = intake.pdf_bytes(record, store.load_shop(), VERSION)
+            except RuntimeError as exc:
+                return self._json({"error": str(exc)}, 500)
+            log_event("intake-pdf", {"device_id": device_id, "bytes": len(data)})
+            return self._download_bytes(data, "application/pdf", f"استمارة-{device_id}.pdf")
         if path == "/api/templates":
             return self._json({"templates": FAULT_TEMPLATES})
         if path == "/api/devices":
@@ -1472,7 +1550,8 @@ class Handler(BaseHTTPRequestHandler):
         if not (self._host_ok() and self._origin_ok()):
             return self._json({"error": "طلب مرفوض: مصدر غير محلي"}, 403)
         path = urlparse(self.path).path
-        payload = self._payload(10_000_000 if path == "/api/restore" else 200_000)
+        big = path in ("/api/restore", "/api/intake/photo", "/api/shop/logo")
+        payload = self._payload(10_000_000 if big else 200_000)
         if payload is None:
             return self._json({"error": "JSON غير صالح"}, 400)
 
@@ -1546,7 +1625,37 @@ class Handler(BaseHTTPRequestHandler):
                                "seconds": result.get("seconds")})
             return self._json(result)
         if path == "/api/shop":
-            return self._json({"ok": True, **store.save_shop(payload)})
+            return self._json({"ok": True, **store.save_shop(payload),
+                               "has_logo": bool(intake.logo_path())})
+        if path == "/api/shop/logo":
+            result = intake.save_logo(_b64_bytes(payload.get("data")))
+            if result.get("ok"):
+                log_event("shop-logo", {"bytes": result.get("size")})
+            return self._json(result)
+        if path == "/api/shop/logo/delete":
+            return self._json(intake.remove_logo())
+        if path == "/api/intake/save":
+            device_id = str(payload.get("device_id", ""))
+            device = store.find_device(device_id) if device_id else None
+            if not device:
+                return self._json({"ok": False, "error": "الجهاز مش موجود في السجل"}, 404)
+            try:
+                record = intake.save(device_id, payload, device)
+            except ValueError as exc:
+                return self._json({"ok": False, "error": str(exc)}, 400)
+            log_event("intake-save", {"device_id": device_id})
+            return self._json({"ok": True, "record": record})
+        if path == "/api/intake/photo":
+            device_id = str(payload.get("device_id", ""))
+            if not store.find_device(device_id):
+                return self._json({"ok": False, "error": "الجهاز مش موجود في السجل"}, 404)
+            result = intake.add_photo(device_id, _b64_bytes(payload.get("data")))
+            if result.get("ok"):
+                log_event("intake-photo", {"device_id": device_id, "name": result.get("name")})
+            return self._json(result)
+        if path == "/api/intake/photo/delete":
+            result = intake.remove_photo(str(payload.get("device_id", "")), str(payload.get("name", "")))
+            return self._json(result)
         if path == "/api/restore":
             items = payload.get("devices")
             if not isinstance(items, list):
